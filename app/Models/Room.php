@@ -16,6 +16,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property array{en: string, ru: string} $description
  * @property int $capacity
  * @property array{en: string, ru: string} $bed_type
+ * @property array<string, mixed>|null $image_crops
+ * @property bool $use_category_photos
+ * @property float|null $area_m2
+ * @property string|null $floors
  * @property array<int, string> $amenities
  * @property array<int, string> $images
  * @property int $base_price
@@ -46,9 +50,13 @@ class Room extends Model
         'slug',
         'description',
         'capacity',
+        'area_m2',
+        'floors',
         'bed_type',
         'amenities',
         'images',
+        'image_crops',
+        'use_category_photos',
         'base_price',
         'discount_percentage',
         'sort_order',
@@ -62,10 +70,13 @@ class Room extends Model
     {
         return [
             'name' => 'array',
+            'area_m2' => 'float',
             'description' => 'array',
             'bed_type' => 'array',
             'amenities' => 'array',
             'images' => 'array',
+            'image_crops' => 'array',
+            'use_category_photos' => 'boolean',
             'is_active' => 'boolean',
         ];
     }

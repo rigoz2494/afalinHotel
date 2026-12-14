@@ -1,22 +1,12 @@
 <script setup lang="ts">
+import CoastAction from './CoastAction.vue';
 import { MapPin } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import { localized, useLocale } from '@/composables/useLocale';
 import type { HotelSettings } from '@/types/landing';
 
 defineProps<{ hotel: HotelSettings }>();
 const { t, locale } = useLocale();
-
-// The hotel's real, fixed street address — unlike hotel.contacts (a
-// free-form admin-editable bag), this one is tied to the exact Yandex
-// Business listing below, so it stays a precise, known-good string here
-// rather than whatever text an admin might type into a generic field.
-const address = {
-    en: '1-B Revolutsionnaya St., Feodosia, Republic of Crimea, 298100',
-    ru: 'ул. Революционная, 1Б, г. Феодосия, Республика Крым, 298100',
-};
-
-const displayAddress = computed(() => localized(address, locale.value));
 
 // The hotel's verified Yandex Business listing (org id 12100073003) -
 // both the embedded widget below and this link point at the same real,
@@ -38,7 +28,7 @@ const mapUnlocked = ref(false);
 <template>
     <section
         id="location"
-        class="bg-coast-paper text-coast-ink relative flex scroll-mt-14 flex-col items-center px-4 py-10 sm:scroll-mt-16 sm:px-6 sm:py-14 lg:row-span-3 lg:grid lg:grid-rows-subgrid lg:items-stretch lg:bg-transparent lg:p-0"
+        class="text-coast-ink relative flex scroll-mt-14 flex-col items-center px-4 py-10 sm:scroll-mt-16 sm:px-6 sm:py-14 lg:row-span-3 lg:grid lg:grid-rows-subgrid lg:items-stretch lg:bg-transparent lg:p-0"
     >
         <div class="relative w-full max-w-3xl text-center lg:contents">
             <div class="lg:text-left">
@@ -55,7 +45,7 @@ const mapUnlocked = ref(false);
                     class="text-coast-muted mt-3 flex items-center justify-center gap-2 text-sm lg:justify-start"
                 >
                     <MapPin class="text-coast-blue size-5 shrink-0" />
-                    {{ displayAddress }}
+                    {{ t('mapAddress') }}
                 </div>
             </div>
 
@@ -76,7 +66,7 @@ const mapUnlocked = ref(false);
                     target="_blank"
                     rel="noopener noreferrer"
                     class="absolute top-2 left-2 z-10 rounded bg-black/40 px-1.5 py-0.5 text-[11px] text-white/80 backdrop-blur-sm hover:text-white"
-                    >Афалина</a
+                    >{{ localized(hotel.hotel_name, locale) }}</a
                 >
                 <iframe
                     :src="yandexMapWidgetSrc"
@@ -88,25 +78,25 @@ const mapUnlocked = ref(false);
                 <button
                     v-if="!mapUnlocked"
                     type="button"
-                    class="bg-coast-deep/20 hover:bg-coast-deep/10 text-coast-ink absolute inset-0 flex cursor-pointer items-center justify-center text-sm font-medium backdrop-blur-[1px] transition"
+                    class="text-coast-ink absolute inset-0 flex cursor-pointer items-center justify-center bg-white/15 text-sm font-medium backdrop-blur-[1px] transition hover:bg-transparent"
                     @click="mapUnlocked = true"
                 >
                     <span
-                        class="border-coast-line rounded-full border bg-white px-4 py-2 shadow-sm"
+                        class="border-coast-line rounded-full border bg-white/95 px-5 py-3 font-semibold shadow-sm"
                         >{{ t('tapToUnlockMap') }}</span
                     >
                 </button>
             </div>
 
-            <a
+            <CoastAction
+                secondary
                 :href="yandexOrgUrl"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="border-coast-blue text-coast-blue hover:text-coast-ink mt-5 inline-flex items-center gap-2 border-b pb-1 text-sm font-semibold transition sm:mt-6 lg:mt-0 lg:justify-self-start"
+                class="mt-5 text-sm sm:mt-6 lg:mt-0 lg:justify-self-start"
             >
-                <MapPin class="size-4" />
                 {{ t('openInYandexMaps') }}
-            </a>
+            </CoastAction>
         </div>
     </section>
 </template>

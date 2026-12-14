@@ -7,9 +7,13 @@ import BookingExtras from '@/components/landing/BookingExtras.vue';
 import BookingForm from '@/components/landing/BookingForm.vue';
 import BookingSubmit from '@/components/landing/BookingSubmit.vue';
 import DirectCallCta from '@/components/landing/DirectCallCta.vue';
-import { useBookingSubmission } from '@/composables/useBookingSubmission';
+import {
+    useBookingSubmission,
+    useStayQuote,
+} from '@/composables/useBookingSubmission';
 import { useLocale } from '@/composables/useLocale';
 
+useStayQuote();
 const open = defineModel<boolean>({ required: true });
 const { t } = useLocale();
 const { successOverlayOpen } = useBookingSubmission();
@@ -60,34 +64,40 @@ onBeforeUnmount(() => {
             >
                 <div
                     v-if="open"
-                    class="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+                    class="coast-veil fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4"
                     role="dialog"
                     aria-modal="true"
                     :aria-label="t('completeBookingRequestAria')"
                     @click.self="close"
                 >
                     <div
-                        class="bg-coast-paper text-coast-ink relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl px-5 py-4 shadow-2xl sm:p-8"
+                        class="coast-panel relative max-h-[94dvh] w-full max-w-xl overflow-y-auto rounded-3xl p-5 sm:p-8"
                     >
                         <button
                             type="button"
                             :aria-label="t('close')"
-                            class="bg-coast-line hover:bg-coast-mist absolute top-3 right-3 rounded-full p-2 transition sm:top-4 sm:right-4"
+                            class="coast-icon absolute top-3 right-3 size-10 sm:top-4 sm:right-4"
                             @click="close"
                         >
                             <X class="size-5" />
                         </button>
                         <h2
-                            class="font-coastal-heading text-xl font-semibold sm:text-3xl"
+                            class="font-coastal-heading pr-10 text-2xl font-semibold sm:text-3xl"
                         >
                             {{ t('completeYourBooking') }}
                         </h2>
                         <p class="text-coast-muted mt-1 text-sm">
                             {{ t('reviewSelectedRooms') }}
                         </p>
-                        <BookingForm class="mt-6" />
+                        <BookingForm
+                            form-id="modal-booking-form"
+                            class="mt-6"
+                        />
                         <BookingExtras class="mt-4" />
-                        <BookingSubmit class="mt-4" />
+                        <BookingSubmit
+                            form-id="modal-booking-form"
+                            class="mt-4"
+                        />
                         <DirectCallCta class="mt-4" />
                     </div>
                 </div>

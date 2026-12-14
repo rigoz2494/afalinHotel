@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\Rooms\Schemas;
 
+use App\Filament\RoomPhotoEditor;
 use App\Models\Currency;
 use App\Models\HotelSetting;
 use App\Models\Room;
+use App\Services\HotelMedia;
 use App\Services\ImageOptimizer;
 use App\Services\TransliterationService;
 use Filament\Forms\Components\CheckboxList;
@@ -121,6 +123,8 @@ class RoomForm
                             ->numeric()
                             ->minValue(1)
                             ->default(2),
+                        TextInput::make('area_m2')->label(__('Area (m²)'))->numeric()->minValue(0.01)->maxValue(9999.99)->step(0.01),
+                        TextInput::make('floors')->label(__('Floors'))->placeholder('2, 3–4')->maxLength(60),
                         ...($restricted !== null
                             ? [
                                 TextInput::make("bed_type.{$restricted}")
@@ -165,7 +169,11 @@ class RoomForm
 
                 Section::make(__('Photos'))
                     ->schema([
+                        Toggle::make('use_category_photos')
+                            ->label(__('Use category photos'))
+                            ->helperText(__('Show category photos in this order on the homepage. If disabled or empty, photos are selected from individual rooms.')),
                         FileUpload::make('images')
+                            ->live()
                             ->label(__('Room photos'))
                             // An empty state here is normal for a new or not-yet-photographed
                             // room, not a bug: it just means no real photo has been uploaded.
@@ -185,9 +193,10 @@ class RoomForm
                             ->openable()
                             ->downloadable()
                             ->saveUploadedFileUsing(fn (TemporaryUploadedFile $file): string => app(ImageOptimizer::class)->storeAsWebp($file, 'rooms', 1200))
-                            ->disk('public')
+                            ->disk('public')->fetchFileInformation(false)->getUploadedFileUsing(fn (string $file): array => HotelMedia::fileInfo($file))
                             ->imagePreviewHeight('120')
                             ->panelLayout('grid'),
+                        ...RoomPhotoEditor::fields(),
                     ]),
 
                 Section::make(__('Visibility'))

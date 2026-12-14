@@ -9,10 +9,41 @@ use Illuminate\Database\Eloquent\Model;
 /** @property mixed $value */
 class HotelSetting extends Model
 {
-    public const array SEASONAL_THEMES = ['summer', 'autumn', 'winter', 'spring'];
+    /** @return array{pool:bool,parking:bool,wifi:bool,distance:?int} */
+    public static function highlights(mixed $value): array
+    {
+        $items = is_array($value) ? $value : [];
+
+        return [
+            'pool' => (bool) ($items['pool'] ?? true),
+            'parking' => (bool) ($items['parking'] ?? true),
+            'wifi' => (bool) ($items['wifi'] ?? false),
+            'distance' => ! empty($items['distance']) ? (int) $items['distance'] : null,
+        ];
+    }
+
+    public const array PRELOADER_STYLES = ['sea', 'premium', 'signature'];
+
+    public static function preloaderStyle(mixed $value): string
+    {
+        return is_string($value) && in_array($value, self::PRELOADER_STYLES, true)
+            ? $value
+            : 'sea';
+    }
+
+    public const array SEASONAL_THEMES = ['auto', 'summer', 'autumn', 'winter', 'spring'];
 
     public static function seasonalTheme(mixed $value): string
     {
+        if ($value === 'auto') {
+            return match (now('Europe/Moscow')->month) {
+                3, 4, 5 => 'spring',
+                6, 7, 8 => 'summer',
+                9, 10, 11 => 'autumn',
+                default => 'winter',
+            };
+        }
+
         return is_string($value) && in_array($value, self::SEASONAL_THEMES, true)
             ? $value
             : 'summer';

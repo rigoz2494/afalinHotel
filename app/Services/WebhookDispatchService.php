@@ -46,6 +46,8 @@ class WebhookDispatchService
                 'guest_name' => $callbackRequest->name,
                 'phone_masked' => $this->maskPhone($callbackRequest->phone),
                 'room_number' => $callbackRequest->room_number,
+                'check_in' => $callbackRequest->check_in,
+                'check_out' => $callbackRequest->check_out,
                 'rooms' => $callbackRequest->rooms,
                 'services' => $callbackRequest->services,
                 'total_price' => $callbackRequest->total_price,

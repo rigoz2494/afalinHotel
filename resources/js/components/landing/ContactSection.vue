@@ -8,49 +8,48 @@ import type { HotelSettings } from '@/types/landing';
 
 defineProps<{ hotel: HotelSettings }>();
 const { t, locale } = useLocale();
+const contactLabel = (key: string) => {
+    if (key === 'phone') return t('contactPhone');
+    if (key === 'email') return t('contactEmail');
+    if (key === 'address') return t('contactAddress');
+    return key;
+};
 </script>
 
 <template>
     <section
         id="contact"
-        class="landing-screen bg-coast-paper text-coast-ink relative flex scroll-mt-14 flex-col items-center justify-center overflow-hidden px-4 py-10 sm:scroll-mt-16 sm:px-6 sm:py-14 lg:py-8"
+        class="landing-screen text-coast-ink relative flex scroll-mt-14 flex-col items-center justify-center overflow-hidden px-4 py-10 sm:scroll-mt-16 sm:px-6 sm:py-14 lg:py-8"
     >
         <div
             class="relative z-10 mx-auto w-full max-w-6xl space-y-3 sm:space-y-6 2xl:max-w-[104rem]"
         >
             <div class="text-center">
                 <h2
-                    class="font-coastal-heading text-2xl font-semibold sm:text-3xl lg:text-4xl"
+                    class="font-coastal-heading text-3xl font-medium sm:text-4xl md:text-5xl"
                 >
                     {{ localized(hotel.section_headings.contact, locale) }}
                 </h2>
-                <p class="text-coast-muted mt-1.5 text-xs sm:mt-2 sm:text-base">
+                <p class="text-coast-muted mt-1.5 text-sm sm:mt-2 sm:text-base">
                     {{ t('contactIntro') }}
                 </p>
             </div>
 
-            <!--
-                Below md: a strict single-column flow (`flex flex-col`, not
-                a grid at all — a bare `grid` with no explicit columns can
-                still auto-place children side by side once any of them has
-                intrinsic min-content width to fill, which is exactly what
-                broke this on a phone before), in this exact order: selected
-                rooms, the contact fields, the services picker, then the
-                submit button immediately followed by the call-us card.
-                At md: an explicit 2-column/2-row grid instead — each piece
-                placed by `md:col-start-*`/`md:row-start-*` rather than by
-                DOM order, so the desktop column grouping (services + call-us
-                on the left; rooms/fields + submit on the right) can differ
-                from the mobile sequence above without moving anything in
-                the markup.
-            -->
             <div
-                class="flex w-full flex-col gap-3 md:grid md:grid-cols-2 md:items-start md:gap-x-12 md:gap-y-6"
+                class="coast-panel flex w-full flex-col gap-3 rounded-3xl p-4 sm:p-7 md:grid md:grid-cols-2 md:items-start md:gap-x-8 md:gap-y-6"
             >
-                <BookingForm class="md:col-start-2 md:row-start-1" />
-                <BookingExtras class="md:col-start-1 md:row-start-1" />
-                <BookingSubmit class="md:col-start-2 md:row-start-2" />
-                <DirectCallCta class="md:col-start-1 md:row-start-2" />
+                <div
+                    class="contents md:col-start-2 md:row-start-1 md:flex md:flex-col md:gap-5"
+                >
+                    <BookingForm form-id="booking-form" />
+                    <BookingSubmit form-id="booking-form" class="order-3" />
+                </div>
+                <div
+                    class="contents md:col-start-1 md:row-start-1 md:flex md:flex-col md:gap-5"
+                >
+                    <BookingExtras class="order-2" />
+                    <DirectCallCta class="order-4" />
+                </div>
             </div>
 
             <div
@@ -61,7 +60,9 @@ const { t, locale } = useLocale();
                     class="text-coast-muted space-y-1 text-xs sm:text-sm lg:flex lg:flex-wrap lg:space-y-0 lg:gap-x-5 lg:gap-y-1"
                 >
                     <li v-for="(value, key) in hotel.contacts" :key="key">
-                        <span class="capitalize">{{ key }}</span
+                        <span class="font-medium">{{
+                            contactLabel(String(key))
+                        }}</span
                         >:
                         <a
                             v-if="key === 'phone'"
@@ -69,7 +70,12 @@ const { t, locale } = useLocale();
                             class="underline-offset-2 hover:underline"
                             >{{ value }}</a
                         >
-                        <template v-else>{{ value }}</template>
+                        <a
+                            v-else-if="key === 'email'"
+                            :href="'mailto:' + value"
+                            class="underline-offset-2 hover:underline"
+                            >{{ value }}</a
+                        ><template v-else>{{ value }}</template>
                     </li>
                 </ul>
             </div>

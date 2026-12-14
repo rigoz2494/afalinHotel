@@ -56,7 +56,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
             >
                 <div
                     v-if="current"
-                    class="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
+                    class="coast-veil fixed inset-0 z-[60] flex items-center justify-center p-4"
                     role="dialog"
                     aria-modal="true"
                     :aria-label="current.alt"
@@ -64,7 +64,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
                 >
                     <button
                         type="button"
-                        class="absolute top-5 right-5 rounded-full bg-white/10 p-3 text-white transition hover:bg-white/25"
+                        class="coast-icon absolute top-5 right-5 z-10 size-10 shadow-md sm:size-12"
                         :aria-label="t('close')"
                         @click="close"
                     >
@@ -72,7 +72,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
                     </button>
                     <button
                         type="button"
-                        class="absolute left-4 rounded-full bg-white/10 p-3 text-white transition hover:bg-white/25 md:left-8"
+                        class="coast-icon absolute left-4 z-10 size-10 shadow-md sm:size-12 md:left-8"
                         :aria-label="t('previousPhoto')"
                         @click="step(-1)"
                     >
@@ -95,12 +95,14 @@ useEventListener('keydown', (event: KeyboardEvent) => {
                                 :alt="current.alt"
                                 loading="lazy"
                                 decoding="async"
-                                class="max-h-[80vh] rounded-lg object-contain shadow-2xl"
+                                class="max-h-[75dvh] rounded-2xl object-contain shadow-2xl"
                             />
                         </Transition>
-                        <figcaption class="mt-4 text-center text-white/80">
+                        <figcaption
+                            class="text-coast-ink mt-4 rounded-2xl bg-white/95 px-4 py-2 text-center"
+                        >
                             {{ current.alt }}
-                            <span class="ml-2 text-sm text-white/40">
+                            <span class="text-coast-muted ml-2 text-sm">
                                 {{ (index ?? 0) + 1 }} / {{ images.length }}
                             </span>
                         </figcaption>
@@ -108,7 +110,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 
                     <button
                         type="button"
-                        class="absolute right-4 rounded-full bg-white/10 p-3 text-white transition hover:bg-white/25 md:right-8"
+                        class="coast-icon absolute right-4 z-10 size-10 shadow-md sm:size-12 md:right-8"
                         :aria-label="t('nextPhoto')"
                         @click="step(1)"
                     >

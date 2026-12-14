@@ -27,6 +27,10 @@ class PricingPeriodForm
                     ->maxValue(500)
                     ->default(0)
                     ->suffix('%'),
+                TextInput::make('starts_on')->label(__('First night (DD.MM)'))
+                    ->placeholder('01.07')->requiredWith('ends_on')->rules(['date_format:d.m']),
+                TextInput::make('ends_on')->label(__('Last night (DD.MM)'))
+                    ->placeholder('31.08')->requiredWith('starts_on')->rules(['date_format:d.m']),
                 TextInput::make('sort_order')
                     ->label(__('Display order'))
                     ->helperText(__('Lower numbers appear further left in the pricing table.'))

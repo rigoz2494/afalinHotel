@@ -72,6 +72,10 @@ class RoomUnitSeeder extends Seeder
                 // kept as-is since that's how the hotel itself tells two
                 // same-numbered rooms in different wings apart.
                 $number = Str::after($unitFolder, '№');
+                if (RoomUnit::query()->where('room_id', $room->id)->where('number', $number)->exists()) {
+                    continue;
+                }
+
                 $webpPaths = $this->jpgFiles("{$categoryPath}/{$unitFolder}")
                     ->map(fn (string $path): string => $images->storeAsWebp(
                         new File($path),
@@ -107,7 +111,7 @@ class RoomUnitSeeder extends Seeder
                 );
             }
 
-            if ($signaturePhoto !== null) {
+            if ($signaturePhoto !== null && empty($room->images)) {
                 $room->update(['images' => [$signaturePhoto]]);
             }
         }

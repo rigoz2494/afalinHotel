@@ -1,15 +1,30 @@
+import type { SiteTexts } from '@/composables/useLocale';
 export type HotelSettings = {
+    settings_preview?: boolean;
+    site_texts?: SiteTexts;
     // Both languages are always present, like section_headings below.
     hotel_name: { en: string; ru: string };
     // null when the admin hasn't set one in either language; once any text
     // is set, both keys are present — see normalizedPromoBanner's `localized()`
     // note just below, which applies the same way here.
     tagline: { en: string | null; ru: string | null } | null;
-    // null hides the banner entirely; once any text is set, both keys are
-    // present — see the `localized()` helper for the "ru falls back to en"
-    // behavior if only one language was filled in.
+    // Only show a promotion in a language with a published translation.
     promo_banner: { en: string | null; ru: string | null } | null;
+    highlights?: {
+        pool: boolean;
+        parking: boolean;
+        wifi: boolean;
+        distance: number | null;
+    };
     hero_images: string[];
+    hero_crops?: Partial<
+        Record<
+            'desktop' | 'tablet' | 'mobile',
+            { x: number; y: number; zoom: number }
+        >
+    >[];
+    preloader_style: 'sea' | 'premium' | 'signature';
+    preloader_preview?: boolean;
     seasonal_theme: 'summer' | 'autumn' | 'winter' | 'spring';
     contacts: Record<string, string>;
     // Both languages are always present; see the `localized()` helper.
@@ -37,16 +52,24 @@ export type HotelSettings = {
     locale_mode: 'multilingual' | 'ru_only' | 'en_only';
 };
 
+export type RoomPhotoCrop = Partial<
+    Record<'desktop' | 'mobile', { x: number; y: number; zoom: number }>
+>;
+
 export type Room = {
+    use_category_photos?: boolean;
     id: number;
     slug: string;
     // Both languages are always present, like hotel_name above.
     name: { en: string; ru: string };
     description: { en: string; ru: string };
     images: string[];
+    image_crops?: (RoomPhotoCrop | null)[];
     base_price: number | string;
     amenities: {
         capacity: number;
+        area_m2?: number | null;
+        floors?: string | null;
         // Both languages are always present, like Room.name above.
         bed_type: { en: string; ru: string };
         // A fixed vocabulary of tags (see Room::AMENITY_TAGS on the
@@ -66,6 +89,7 @@ export type RoomUnit = {
     // Falls back to the room type's own photos/amenities when this
     // specific room hasn't been given its own — see RoomUnitResource.
     images: string[];
+    image_crops?: (RoomPhotoCrop | null)[];
     amenities: string[];
     has_balcony: boolean;
 };
@@ -109,7 +133,16 @@ export type FaqItem = {
 };
 
 /** A real hotel photo in the site-wide gallery (About section). */
+export type GalleryCrop = {
+    ratio: number | null;
+    x: number;
+    y: number;
+    zoom: number;
+};
+
 export type GalleryImage = {
+    category?: 'pool' | 'grounds' | 'beach' | 'general';
+    crops?: Partial<Record<'desktop' | 'mobile', GalleryCrop>> | null;
     src: string;
     // Both languages are always present, like Room.name above.
     alt: { en: string | null; ru: string | null };

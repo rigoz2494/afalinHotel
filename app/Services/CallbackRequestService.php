@@ -9,6 +9,8 @@ use App\Models\Currency;
 use App\Models\PricingPeriod;
 use App\Models\Room;
 use App\Models\RoomPrice;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class CallbackRequestService
@@ -25,7 +27,7 @@ class CallbackRequestService
      * (the admin dashboard, a future invoice) has to re-add the lines by
      * hand and risk disagreeing with what was actually calculated.
      *
-     * @param  array{name: string, phone: string, message?: string|null, wants_balcony?: bool, special_requests?: string|null, room_number?: string|null, currency?: string|null, rooms?: array<int, array{room_id: int, period: string|null, quantity: int}>, services?: array<int, array{service_id: int, quantity: int}>}  $data
+     * @param  array{request_id?: string|null, name: string, check_in?: string|null, check_out?: string|null, phone: string, message?: string|null, wants_balcony?: bool, special_requests?: string|null, room_number?: string|null, currency?: string|null, rooms?: array<int, array{room_id: int, period: string|null, quantity: int}>, services?: array<int, array{service_id: int, quantity: int}>}  $data
      */
     public function create(array $data, ?string $ipAddress): CallbackRequest
     {
@@ -33,9 +35,14 @@ class CallbackRequestService
 
         $rooms = $this->priceRoomSelection($data['rooms'] ?? [], $currency);
         $services = $this->priceServiceSelection($data['services'] ?? [], $currency);
+        $checkIn = $data['check_in'] ?? null;
+        $checkOut = $data['check_out'] ?? null;
+        [$total, $rooms] = $this->stayQuote($rooms, $currency, $checkIn, $checkOut);
 
-        return CallbackRequest::create([
+        $attributes = [
             'name' => $data['name'],
+            'check_in' => $data['check_in'] ?? null,
+            'check_out' => $data['check_out'] ?? null,
             'phone' => $data['phone'],
             'message' => $data['message'] ?? null,
             'wants_balcony' => $data['wants_balcony'] ?? false,
@@ -49,10 +56,95 @@ class CallbackRequestService
             'exchange_rate' => $currency->exchange_rate,
             'rooms' => $rooms,
             'services' => $services,
-            'total_price' => $this->sumLines($rooms) + $this->sumLines($services),
+            'total_price' => $total === null ? null : $total + $this->sumLines($services),
             'status' => CallbackRequestStatus::New,
             'ip_address' => $ipAddress,
-        ]);
+        ];
+
+        return DB::transaction(fn () => isset($data['request_id'])
+            ? CallbackRequest::query()->firstOrCreate(['request_id' => $data['request_id']], $attributes)
+            : CallbackRequest::create($attributes));
+    }
+
+    /** @param array<int, array{room_id: int, period: string|null, quantity: int}> $selection */
+    public function quote(array $selection, ?string $code, string $arrival, string $departure): ?float
+    {
+        $currency = $this->resolveCurrency($code);
+
+        return $this->stayQuote($this->priceRoomSelection($selection, $currency), $currency, $arrival, $departure)[0];
+    }
+
+    /**
+     * @param  array<int, array{room_id: int, room_name: string, period: string|null, currency: string, base_price: float, price: float, quantity: int}>  $rooms
+     * @return array{float|null, array<int, array<string, mixed>>}
+     */
+    private function stayQuote(array $rooms, Currency $currency, ?string $arrival, ?string $departure): array
+    {
+        if (! $arrival || ! $departure || ! $rooms) {
+            return [$this->sumLines($rooms), $rooms];
+        }
+
+        $unpriced = array_map(static fn (array $room): array => [
+            ...$room, 'period' => null, 'base_price' => null, 'price' => null,
+        ], $rooms);
+        $start = CarbonImmutable::parse($arrival, 'UTC');
+        $end = CarbonImmutable::parse($departure, 'UTC');
+        $nights = $start->diffInDays($end);
+        if ($nights > 366) {
+            return [null, $unpriced];
+        }
+
+        $periods = PricingPeriod::query()->active()->get();
+        if ($periods->isEmpty()) {
+            return [$this->sumLines($rooms) * $nights, $rooms];
+        }
+
+        $ranges = [];
+        foreach ($periods as $period) {
+            if ($period->starts_on && $period->ends_on) {
+                $ranges[$period->id] = [
+                    substr($period->starts_on, 3).substr($period->starts_on, 0, 2),
+                    substr($period->ends_on, 3).substr($period->ends_on, 0, 2),
+                ];
+            }
+        }
+
+        $counts = [];
+        for ($date = $start; $date < $end; $date = $date->addDay()) {
+            $day = $date->format('md');
+            $matches = array_filter($ranges, static fn (array $range): bool => $range[0] <= $range[1]
+                ? $day >= $range[0] && $day <= $range[1]
+                : $day >= $range[0] || $day <= $range[1]);
+            if (count($matches) !== 1) {
+                return [null, $unpriced];
+            }
+            $id = array_key_first($matches);
+            $counts[$id] = ($counts[$id] ?? 0) + 1;
+        }
+
+        $rows = array_column(app(PricingService::class)->table()['rows'], null, 'room_id');
+        $total = 0.0;
+        $lines = [];
+        $labels = $periods->pluck('name', 'id');
+        foreach ($rooms as $room) {
+            $row = $rows[$room['room_id']] ?? null;
+            foreach ($counts as $id => $count) {
+                $rate = $row['prices'][$id] ?? null;
+                if (! is_numeric($rate)) {
+                    return [null, $unpriced];
+                }
+                $discount = $row['monthly_discounts'][$id] ?? 0;
+                $price = $discount ? round($rate * (1 - $discount / 100)) : $rate;
+                $converted = round($price * $currency->exchange_rate);
+                $total += $converted * $count * $room['quantity'];
+                $lines[] = [
+                    ...$room, 'period' => $labels[$id], 'nights' => $count,
+                    'base_price' => $price, 'price' => $converted,
+                ];
+            }
+        }
+
+        return [$total, $lines];
     }
 
     /**

@@ -26,6 +26,8 @@ class CallbackRequestForm
                         TextInput::make('name')
                             ->label(__('Name'))
                             ->disabled(),
+                        TextInput::make('check_in')->label(__('Check-in'))->disabled(),
+                        TextInput::make('check_out')->label(__('Check-out'))->disabled(),
                         TextInput::make('phone')
                             ->label(__('Phone'))
                             ->tel()
@@ -85,7 +87,7 @@ class CallbackRequestForm
                             ->disabled(),
                         Placeholder::make('total_price')
                             ->label(__('Total (server-calculated)'))
-                            ->content(fn (?CallbackRequest $record): string => Currency::symbolFor($record?->currency).number_format((float) $record?->total_price, 2))
+                            ->content(fn (?CallbackRequest $record): string => $record?->total_price === null ? __('Price to confirm') : Currency::symbolFor($record->currency).number_format((float) $record->total_price, 2))
                             ->columnSpanFull(),
                     ]),
 
@@ -97,6 +99,7 @@ class CallbackRequestForm
                                 TextInput::make('room_name')
                                     ->label(__('Room'))
                                     ->disabled(),
+                                TextInput::make('nights')->label(__('Nights'))->disabled(),
                                 TextInput::make('period')
                                     ->label(__('Month'))
                                     ->disabled(),
@@ -109,7 +112,7 @@ class CallbackRequestForm
                                     ->label(__('Qty'))
                                     ->disabled(),
                             ])
-                            ->columns(4)
+                            ->columns(5)
                             ->addable(false)
                             ->deletable(false)
                             ->reorderable(false)

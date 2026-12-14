@@ -62,6 +62,7 @@ class CallbackRequestsTable
                         ?? __('No special requests')),
                 TextColumn::make('total_price')
                     ->label(__('Total'))
+                    ->placeholder(__('Price to confirm'))
                     ->formatStateUsing(fn (CallbackRequest $record): string => Currency::symbolFor($record->currency).number_format((float) $record->total_price, 2))
                     ->sortable(),
                 TextColumn::make('status')

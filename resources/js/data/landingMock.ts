@@ -22,6 +22,7 @@ export const mockHotel: HotelSettings = {
     },
     // Hero slides come only from the database (see HeroImageSeeder).
     hero_images: [],
+    preloader_style: 'sea',
     seasonal_theme: 'summer',
     contacts: {
         phone: '+1 (555) 010-2030',

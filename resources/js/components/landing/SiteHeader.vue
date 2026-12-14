@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import CoastAction from './CoastAction.vue';
+import HeaderActions from './HeaderActions.vue';
 import { useEventListener } from '@vueuse/core';
 import { Menu, X } from '@lucide/vue';
 import { onBeforeUnmount, ref, watch } from 'vue';
 import ClientOnly from '@/components/ClientOnly.vue';
 import CurrencySwitcher from '@/components/landing/CurrencySwitcher.vue';
 import LocaleSwitcher from '@/components/landing/LocaleSwitcher.vue';
+import { useBookingBasket } from '@/composables/useBookingBasket';
 import { useLocale } from '@/composables/useLocale';
 
 const props = defineProps<{
@@ -19,6 +22,7 @@ const emit = defineEmits<{
     navigate: [id: string];
     openBooking: [];
 }>();
+const { totalCount } = useBookingBasket();
 const { t } = useLocale();
 
 const mobileMenuOpen = ref(false);
@@ -33,7 +37,7 @@ const openBooking = (): void => {
     emit('openBooking');
 };
 
-// The user may scroll (e.g. via the floating button) while the mobile
+// The user may scroll while the mobile
 // menu is open; close it so it doesn't linger over the new section.
 watch(
     () => props.activeId,
@@ -71,13 +75,13 @@ useEventListener('keydown', (event: KeyboardEvent) => {
             >
                 <a
                     href="#hero"
-                    class="flex shrink-0 items-center"
+                    class="mr-auto flex shrink-0 items-center"
                     @click.prevent="navigate('hero')"
                 >
                     <img
                         src="/images/afalina-logo.webp"
                         :alt="hotelName ?? 'Afalina'"
-                        class="h-10 w-auto sm:h-12"
+                        class="hotel-logo h-auto w-20 min-[375px]:w-24 sm:h-12 sm:w-auto"
                     />
                 </a>
 
@@ -92,7 +96,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
                         v-for="link in links"
                         :key="link.id"
                         :href="`#${link.id}`"
-                        class="shrink-0 border-b-2 px-2.5 py-1.5 whitespace-nowrap transition"
+                        class="shrink-0 border-b-2 px-1.5 py-1.5 font-medium whitespace-nowrap transition 2xl:px-2.5"
                         :aria-current="
                             activeId === link.id ? 'location' : undefined
                         "
@@ -116,17 +120,25 @@ useEventListener('keydown', (event: KeyboardEvent) => {
                     <CurrencySwitcher />
                 </div>
 
-                <button
-                    type="button"
-                    class="bg-coast-blue hover:bg-coast-ink hidden shrink-0 rounded-lg px-4 py-2 text-sm font-semibold text-white transition xl:block"
+                <HeaderActions
+                    class="max-sm:hidden!"
+                    :visible="activeId !== 'hero'"
+                    @top="navigate('hero')"
+                    @open-booking="openBooking"
+                />
+                <CoastAction
+                    class="min-w-0 text-xs sm:text-sm"
                     @click="openBooking"
                 >
-                    {{ t('bookNow') }}
-                </button>
+                    {{ t('bookNow')
+                    }}<span v-if="totalCount" class="sm:hidden">
+                        · {{ totalCount }}</span
+                    >
+                </CoastAction>
 
                 <button
                     type="button"
-                    class="bg-coast-mist hover:bg-coast-line flex size-10 shrink-0 items-center justify-center rounded-lg transition xl:hidden"
+                    class="coast-icon size-10 xl:hidden"
                     :aria-expanded="mobileMenuOpen"
                     :aria-label="t('toggleNavigationMenu')"
                     @click="mobileMenuOpen = !mobileMenuOpen"
@@ -155,7 +167,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
                 >
                     <div
                         v-if="mobileMenuOpen"
-                        class="bg-coast-deep/50 fixed inset-0 z-40 backdrop-blur-sm xl:hidden"
+                        class="coast-veil fixed inset-0 z-40 xl:hidden"
                         @click="mobileMenuOpen = false"
                     ></div>
                 </Transition>
@@ -168,7 +180,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
                 >
                     <nav
                         v-if="mobileMenuOpen"
-                        class="bg-coast-paper text-coast-ink fixed inset-y-0 right-0 z-40 flex w-[78%] max-w-xs flex-col gap-1 overflow-y-auto px-5 pt-20 pb-6 shadow-2xl xl:hidden"
+                        class="coast-panel fixed inset-y-0 right-0 z-40 flex w-[78%] max-w-xs flex-col gap-1 overflow-y-auto px-5 pt-20 pb-6 shadow-2xl xl:hidden"
                         :aria-label="t('navigationMenu')"
                     >
                         <div
@@ -193,13 +205,12 @@ useEventListener('keydown', (event: KeyboardEvent) => {
                         >
                             {{ link.label }}
                         </a>
-                        <button
-                            type="button"
-                            class="bg-coast-blue hover:bg-coast-ink mt-4 rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition"
+                        <CoastAction
+                            class="mt-4 shrink-0 text-sm"
                             @click="openBooking"
                         >
                             {{ t('bookNow') }}
-                        </button>
+                        </CoastAction>
                     </nav>
                 </Transition>
             </Teleport>

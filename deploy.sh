@@ -28,6 +28,7 @@ run() { dc exec -T laravel.test "$@"; }
 dc up -d --build laravel.test pgsql
 
 run composer install --no-dev --optimize-autoloader
+run sh -ec 'test -L public/storage || php artisan storage:link'
 
 run npm ci
 run npm run build:ssr
@@ -40,4 +41,5 @@ if [ "${1:-}" = "--seed" ]; then
     run php artisan db:seed --force
 fi
 
-dc up -d queue ssr caddy
+dc up -d --force-recreate --no-deps queue ssr
+dc up -d caddy

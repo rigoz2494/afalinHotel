@@ -26,13 +26,13 @@ const additionalServices = useAdditionalServices();
             <li
                 v-for="service in additionalServices"
                 :key="service.id"
-                class="bg-coast-mist flex items-center justify-between gap-3 rounded-lg px-2.5 py-1.5 sm:px-3 sm:py-2"
+                class="bg-coast-mist flex flex-wrap items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2"
             >
-                <div class="min-w-0">
-                    <p class="truncate text-xs font-medium sm:text-sm">
+                <div class="min-w-0 flex-[1_1_9rem]">
+                    <p class="text-sm font-medium break-words">
                         {{ localized(service.name, locale) }}
                     </p>
-                    <p class="text-coast-muted text-[11px] sm:text-xs">
+                    <p class="text-coast-muted text-xs">
                         {{ format(service.price) }}
                     </p>
                 </div>
@@ -41,25 +41,21 @@ const additionalServices = useAdditionalServices();
                         v-if="serviceQuantityFor(service.id) === 0"
                         type="button"
                         :aria-label="t('addOneMore')"
-                        class="hover:bg-coast-blue bg-coast-line flex size-6 items-center justify-center rounded-full transition hover:text-white sm:size-7"
+                        class="coast-icon size-8 sm:size-9"
                         @click="
-                            addService(
-                                service.id,
-                                localized(service.name, locale),
-                                service.price,
-                            )
+                            addService(service.id, service.name, service.price)
                         "
                     >
                         <Plus class="size-3 sm:size-3.5" />
                     </button>
                     <div
                         v-else
-                        class="bg-coast-line flex items-center gap-1.5 rounded-full p-1 sm:gap-2 sm:p-1.5"
+                        class="flex items-center gap-1.5 rounded-full p-1 sm:gap-2 sm:p-1.5"
                     >
                         <button
                             type="button"
                             :aria-label="t('removeOne')"
-                            class="bg-coast-line hover:bg-coast-mist flex size-5 items-center justify-center rounded-full transition sm:size-6"
+                            class="coast-icon size-8 sm:size-9"
                             @click="decrementService(service.id)"
                         >
                             <Minus class="size-3" />
@@ -71,11 +67,11 @@ const additionalServices = useAdditionalServices();
                         <button
                             type="button"
                             :aria-label="t('addOneMore')"
-                            class="bg-coast-blue hover:bg-coast-ink flex size-5 items-center justify-center rounded-full text-white transition sm:size-6"
+                            class="coast-icon size-8 sm:size-9"
                             @click="
                                 addService(
                                     service.id,
-                                    localized(service.name, locale),
+                                    service.name,
                                     service.price,
                                 )
                             "

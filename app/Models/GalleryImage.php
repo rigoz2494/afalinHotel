@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\HotelMedia;
 use Database\Factories\GalleryImageFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,8 +15,14 @@ use Illuminate\Support\Facades\Storage;
  * lobby, pool, exterior, ... — not tied to a specific room.
  *
  * @property int $id
+ * @property string|null $category
  * @property string $path
  * @property array{en: string|null, ru: string|null}|null $alt
+ * @property array<string, mixed>|null $crops
+ * @property array<string, mixed>|null $draft
+ * @property string|null $original_path
+ * @property int|null $cloud_bytes
+ * @property bool $pending
  * @property bool $tall
  * @property int $sort_order
  * @property bool $is_active
@@ -25,7 +32,24 @@ class GalleryImage extends Model
     /** @use HasFactory<GalleryImageFactory> */
     use HasFactory;
 
-    protected $fillable = ['path', 'alt', 'sort_order', 'is_active'];
+    // Recognise the original hotel gallery before the first manual edit.
+    public function album(): string
+    {
+        if ($this->category !== null) {
+            return $this->category;
+        }
+
+        $name = basename($this->path);
+
+        return match (true) {
+            (bool) preg_match('/^(basseyn-[13]-scaled|dsc-2758b)-/', $name) => 'pool',
+            str_starts_with($name, 'dsc-2759-scaled-') => 'beach',
+            (bool) preg_match('/^(00-afalina-facade|afalina-feodosia[23]|dsc-2682-|dsc-2738-|dsc-27586b-)/', $name) => 'grounds',
+            default => 'general',
+        };
+    }
+
+    protected $fillable = ['path', 'category', 'alt', 'sort_order', 'is_active'];
 
     /**
      * `tall` is never admin-entered — whether a photo spans two grid rows
@@ -37,7 +61,7 @@ class GalleryImage extends Model
     protected static function booted(): void
     {
         static::saving(function (GalleryImage $image): void {
-            if (! $image->isDirty('path') || ! Storage::disk('public')->exists($image->path)) {
+            if (! $image->isDirty('path') || HotelMedia::remote($image->path) || ! Storage::disk('public')->exists($image->path)) {
                 return;
             }
 
@@ -53,6 +77,9 @@ class GalleryImage extends Model
     {
         return [
             'alt' => 'array',
+            'crops' => 'array',
+            'draft' => 'array',
+            'pending' => 'boolean',
             'tall' => 'boolean',
             'is_active' => 'boolean',
         ];
@@ -64,7 +91,7 @@ class GalleryImage extends Model
     #[Scope]
     protected function active(Builder $query): void
     {
-        $query->where('is_active', true);
+        $query->where('is_active', true)->where('pending', false);
     }
 
     /**

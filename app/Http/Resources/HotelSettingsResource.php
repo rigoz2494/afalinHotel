@@ -3,9 +3,9 @@
 namespace App\Http\Resources;
 
 use App\Models\HotelSetting;
+use App\Services\HotelMedia;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * @property array<string, mixed> $resource
@@ -22,7 +22,7 @@ class HotelSettingsResource extends JsonResource
         // resolve a path relative to the page.
         $storedHeroImages = $this->resource['hero_images'] ?? [];
         $heroImages = collect(is_array($storedHeroImages) ? $storedHeroImages : [])
-            ->map(fn (string $path): string => str_starts_with($path, 'http') ? $path : url(Storage::disk('public')->url($path)))
+            ->map(fn (string $path): string => str_starts_with($path, 'http') ? $path : url(HotelMedia::url($path)))
             ->values()
             ->all();
 
@@ -37,7 +37,12 @@ class HotelSettingsResource extends JsonResource
             // {en, ru} once any text is set, null (hidden) otherwise — see
             // HotelSetting::normalizedPromoBanner().
             'promo_banner' => HotelSetting::normalizedPromoBanner($this->resource['promo_banner'] ?? null),
+            'site_texts' => (object) ($this->resource['site_texts'] ?? []),
             'hero_images' => $heroImages,
+            'highlights' => HotelSetting::highlights($this->resource['highlights'] ?? null),
+            'hero_crops' => array_map(fn (string $path): array => $this->resource['hero_crops'][hash('sha256', $path)] ?? [],
+                is_array($storedHeroImages) ? array_values($storedHeroImages) : []),
+            'preloader_style' => HotelSetting::preloaderStyle($this->resource['preloader_style'] ?? null),
             'seasonal_theme' => HotelSetting::seasonalTheme($this->resource['seasonal_theme'] ?? null),
             'contacts' => $this->resource['contacts'] ?? [],
             // Any section/locale the admin hasn't set yet falls back to a

@@ -2,9 +2,15 @@
 
 namespace App\Filament\Pages;
 
+use App\Http\Controllers\DropboxConnectController;
 use App\Models\HotelSetting;
+use App\Models\MediaStore;
 use App\Models\User;
+use App\Services\DropboxStorage;
+use App\Services\HotelMedia;
+use App\Services\HotelPublication;
 use App\Services\ImageOptimizer;
+use App\Support\SiteTexts;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
@@ -15,6 +21,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ViewField;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Fieldset;
@@ -22,10 +29,13 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Livewire\Attributes\Locked;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -57,6 +67,9 @@ class ManageHotelSettings extends Page
      */
     public ?array $data = [];
 
+    /** @var array<string, array<string, array<string, float>>> */
+    public array $heroCrops = [];
+
     public static function getNavigationLabel(): string
     {
         return __('Site Settings');
@@ -68,17 +81,18 @@ class ManageHotelSettings extends Page
     }
 
     private const array SECTIONS = [
+        'texts' => ['Site texts'],
         'general' => ['Platform', 'Contact details'],
         'homepage' => ['Homepage hero', 'Section headings', 'About Us Statistics'],
-        'appearance' => ['Seasonal appearance', 'Preloader Loading Phrases'],
+        'appearance' => ['Seasonal appearance', 'Loading screen', 'Preloader Loading Phrases'],
+        'storage' => ['Media storage'],
         'notifications' => ['Notification Settings'],
         'account' => ['Admin Account Settings'],
     ];
 
     private const array FIELDS = [
-        'general' => ['locale_mode', 'contacts'],
-        'homepage' => ['hotel_name', 'tagline', 'promo_banner', 'hero_images', 'section_headings', 'about_stats', 'about_story'],
-        'appearance' => ['seasonal_theme', 'preloader_phrases'],
+        ...HotelPublication::FIELDS,
+        'storage' => ['media'],
         'notifications' => ['webhooks'],
         'account' => ['admin_credentials'],
     ];
@@ -87,12 +101,20 @@ class ManageHotelSettings extends Page
         'general' => 'General settings',
         'homepage' => 'Homepage',
         'appearance' => 'Appearance',
+        'texts' => 'Site texts',
+        'storage' => 'Media storage',
         'notifications' => 'Notification Settings',
         'account' => 'Admin Account Settings',
     ];
 
     #[Locked]
     public string $section = 'general';
+
+    #[Locked]
+    public string $revision = '';
+
+    #[Locked]
+    public bool $dropboxReady = false;
 
     /** @return array<string, string> */
     public function getSettingsLinks(): array
@@ -112,16 +134,36 @@ class ManageHotelSettings extends Page
         $this->section = $requested;
 
         $settings = HotelSetting::query()->pluck('value', 'key');
+        if (isset(HotelPublication::FIELDS[$this->section])) {
+            $this->revision = HotelPublication::fingerprint($this->section, $settings->all());
+        }
 
+        $media = [];
+        if ($this->section === 'storage') {
+            $media = MediaStore::formValues();
+            if (session('dropbox_error')) {
+                Notification::make()->title(__('Dropbox sign-in failed or cancelled. Check the app permissions and redirect URL.'))->danger()->send();
+            }
+            if ($id = session('dropbox_ready')) {
+                $store = MediaStore::where('provider', 'dropbox')->where('id', $id)->firstOrFail();
+                $media = array_replace($media, ['driver' => 'dropbox', 'app_key' => $store->credentials['key'], 'folder' => $store->bucket, 'dropbox_id' => $store->id]);
+                $this->dropboxReady = true;
+                Notification::make()->title(__('Dropbox connected. Save settings to use it for new files.'))->success()->send();
+            }
+        }
         $this->form->fill(Arr::only([
+            'site_texts' => $this->section === 'texts' ? SiteTexts::values($settings->get('site_texts')) : [],
+            'highlights' => HotelSetting::highlights($settings->get('highlights')),
             'hotel_name' => HotelSetting::defaultedHotelName($settings->get('hotel_name')),
             'tagline' => HotelSetting::normalizedTagline($settings->get('tagline')) ?? ['en' => null, 'ru' => null],
             'promo_banner' => HotelSetting::normalizedPromoBanner($settings->get('promo_banner')) ?? ['en' => null, 'ru' => null],
             'hero_images' => $settings->get('hero_images', []),
-            'seasonal_theme' => HotelSetting::seasonalTheme($settings->get('seasonal_theme')),
+            'preloader_style' => HotelSetting::preloaderStyle($settings->get('preloader_style')),
+            'seasonal_theme' => $settings->get('seasonal_theme') === 'auto' ? 'auto' : HotelSetting::seasonalTheme($settings->get('seasonal_theme')),
             'contacts' => $settings->get('contacts', []),
             'section_headings' => HotelSetting::defaultedSectionHeadings($settings->get('section_headings', [])),
             'locale_mode' => $settings->get('locale_mode', 'multilingual'),
+            'media' => $media,
             'webhooks' => array_replace_recursive(self::DEFAULT_WEBHOOKS, $settings->get('webhooks', [])),
             'about_stats' => HotelSetting::defaultedAboutStats($settings->get('about_stats', []), withSampleContent: ! app()->isProduction()),
             'about_story' => HotelSetting::defaultedAboutStory($settings->get('about_story'), withSampleContent: ! app()->isProduction()),
@@ -135,6 +177,10 @@ class ManageHotelSettings extends Page
                 'password' => null,
             ],
         ], self::FIELDS[$this->section]));
+
+        foreach ($this->data['hero_images'] ?? [] as $key => $path) {
+            $this->heroCrops[$key] = $settings->get('hero_crops', [])[hash('sha256', $path)] ?? [];
+        }
     }
 
     public function form(Schema $schema): Schema
@@ -142,6 +188,30 @@ class ManageHotelSettings extends Page
         return $schema
             ->statePath('data')
             ->components(array_values(Arr::only([
+                'Site texts' => ViewField::make('site_texts')->hiddenLabel()->view('filament.site-texts'),
+                'Media storage' => Section::make(__('Media storage'))
+                    ->statePath('media')
+                    ->description(__('Only new public photos and videos change destination. Existing files stay in place. Private gallery originals stay on the server.'))
+                    ->schema([
+                        Select::make('driver')->label(__('New uploads'))->options(['local' => __('Local server'), 'dropbox' => 'Dropbox', 'r2' => 'Cloudflare R2'])->required()->live(),
+                        Grid::make(2)->visible(fn (Get $get): bool => $get('driver') === 'dropbox')->schema([
+                            Hidden::make('dropbox_id'),
+                            TextInput::make('app_key')->label('Dropbox App key')->required()->regex('/^[A-Za-z0-9_-]{5,100}$/D')->helperText(__('Public app key only. Never enter a secret or token.')),
+                            TextInput::make('folder')->label(__('Dropbox folder'))->required()->maxLength(63)->regex('/^[\pL\pN_-][\pL\pN _-]{0,62}$/uD')->helperText(__('One folder name without slashes. It will be created if missing.')),
+                            View::make('filament.dropbox-connect')->columnSpanFull(),
+                        ]),
+                        Grid::make(2)->visible(fn (Get $get): bool => $get('driver') === 'r2')->schema([
+                            Text::make(__('Site limits per account: 8 GB cumulative uploads, 800,000 writes and 8 million private reads per 32 days. External use is excluded.'))->columnSpanFull(),
+                            TextInput::make('account')->label('Cloudflare Account ID')->required()->regex('/^[a-fA-F0-9]{32}$/D')->maxLength(32),
+                            TextInput::make('bucket')->label(__('R2 bucket'))->required()->regex('/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/D')->maxLength(63),
+                            TextInput::make('public_url')->label(__('Public media URL'))->placeholder('https://media.example.com')->nullable()->maxLength(255)
+                                ->regex('~^https://(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}/?$~D')
+                                ->helperText(__('Leave blank for a private bucket with metered reads. Public domains bypass the read limit.'))->columnSpanFull(),
+                            TextInput::make('key')->label('Access Key ID')->password()->autocomplete('new-password')->maxLength(128),
+                            TextInput::make('secret')->label('Secret Access Key')->password()->autocomplete('new-password')->maxLength(256),
+                            Text::make(__('Use bucket-scoped Object Read & Write credentials. Leave both blank to reuse the saved pair for this bucket. Saving does not test the connection.'))->columnSpanFull(),
+                        ]),
+                    ]),
                 'Platform' => Section::make(__('Platform'))
                     ->description(__('Restricts the entire public site to a single language and currency, instead of letting guests choose.'))
                     ->schema([
@@ -162,6 +232,7 @@ class ManageHotelSettings extends Page
                         Select::make('seasonal_theme')
                             ->label(__('Design theme'))
                             ->options([
+                                'auto' => __('Automatic by season'),
                                 'summer' => __('Summer — Sea Mist'),
                                 'autumn' => __('Autumn — Olive and Linen'),
                                 'winter' => __('Winter — Silver and Indigo'),
@@ -179,6 +250,30 @@ class ManageHotelSettings extends Page
                                 ), shouldOpenInNewTab: true))
                             ->helperText(__('Choose the colors visitors see across the hotel website.'))
                             ->required(),
+                    ]),
+
+                'Loading screen' => Section::make(__('Loading screen'))
+                    ->schema([
+                        ViewField::make('preloader_style')
+                            ->label(__('Loading screen'))
+                            ->hiddenLabel()
+                            ->view('filament.preloader-cards')
+                            ->in(HotelSetting::PRELOADER_STYLES)
+                            ->live()
+                            ->required(),
+                    ])
+                    ->footerActions([
+                        Action::make('preview_preloader')
+                            ->label(__('Preview loading screen'))
+                            ->icon(Heroicon::OutlinedEye)
+                            ->url(fn (Get $get): string => URL::temporarySignedRoute(
+                                'home',
+                                now()->addMinutes(15),
+                                [
+                                    'preview_theme' => HotelSetting::seasonalTheme($get('seasonal_theme')),
+                                    'preview_preloader' => HotelSetting::preloaderStyle($get('preloader_style')),
+                                ],
+                            ), shouldOpenInNewTab: true),
                     ]),
 
                 'Homepage hero' => Section::make(__('Homepage hero'))
@@ -239,36 +334,18 @@ class ManageHotelSettings extends Page
                                     ]),
                             ]
                         ),
-                        ...($restricted !== null
-                            ? [
-                                Textarea::make("promo_banner.{$restricted}")
-                                    ->label(__('Promo banner'))
-                                    ->helperText(__('Shown as a pill above the "View rooms" button. Leave blank to hide it.'))
-                                    ->rows(2),
-                                Hidden::make('promo_banner.'.($restricted === 'en' ? 'ru' : 'en')),
-                            ]
-                            : [
-                                Tabs::make('promo_banner_locale')
-                                    ->label(__('Promo banner'))
-                                    ->tabs([
-                                        Tab::make(__('English'))
-                                            ->schema([
-                                                Textarea::make('promo_banner.en')
-                                                    ->label(__('Promo banner'))
-                                                    ->helperText(__('Shown as a pill above the "View rooms" button. Leave both languages blank to hide it.'))
-                                                    ->rows(2),
-                                            ]),
-                                        Tab::make(__('Russian'))
-                                            ->schema([
-                                                Textarea::make('promo_banner.ru')
-                                                    ->label(__('Promo banner'))
-                                                    ->helperText(__('Shown to guests browsing the site in Russian. Left blank, the English text above is shown instead.'))
-                                                    ->rows(2),
-                                            ]),
-                                    ]),
-                            ]
-                        ),
+                        Fieldset::make(__('Promo banner'))->columns(2)->schema([
+                            Textarea::make('promo_banner.ru')->label(__('Russian'))->helperText(__('Leave blank to hide this offer in this language.'))->rows(3),
+                            Textarea::make('promo_banner.en')->label(__('English'))->helperText(__('Leave blank to hide this offer in this language.'))->rows(3),
+                        ]),
+                        Section::make(__('Hotel highlights'))->columns(3)->schema([
+                            Toggle::make('highlights.pool')->label(__('Swimming pool')),
+                            Toggle::make('highlights.parking')->label(__('On-site parking')),
+                            Toggle::make('highlights.wifi')->label('Wi-Fi'),
+                            TextInput::make('highlights.distance')->label(__('Distance to the sea (m)'))->integer()->minValue(1)->maxValue(99999)->columnSpanFull(),
+                        ]),
                         FileUpload::make('hero_images')
+                            ->live()
                             ->label(__('Hero slideshow photos'))
                             ->helperText(__('These fade into one another every 5 seconds behind the hero title. Uploads are resized to 1920px wide and converted to WebP.'))
                             ->image()
@@ -282,9 +359,10 @@ class ManageHotelSettings extends Page
                             ->openable()
                             ->downloadable()
                             ->saveUploadedFileUsing(fn (TemporaryUploadedFile $file): string => app(ImageOptimizer::class)->storeAsWebp($file, 'hero-slideshow', 1920))
-                            ->disk('public')
+                            ->disk('public')->fetchFileInformation(false)->getUploadedFileUsing(fn (string $file): array => HotelMedia::fileInfo($file))
                             ->imagePreviewHeight('120')
                             ->panelLayout('grid'),
+                        View::make('filament.hero-crops')->columnSpanFull(),
                     ]),
 
                 'Contact details' => Section::make(__('Contact details'))
@@ -589,27 +667,111 @@ class ManageHotelSettings extends Page
         return __('Only turn this on after the address above is filled in and has been tested — otherwise nothing will be sent anywhere, and the booking itself is never affected either way.');
     }
 
-    public function save(): void
+    /** @return array<string,mixed> */
+    private function validatedSettings(bool $preview = false): array
     {
-        $data = Arr::only($this->form->getState(), self::FIELDS[$this->section]);
+        $data = Arr::only($this->form->getState(shouldCallHooksBefore: ! $preview), self::FIELDS[$this->section]);
 
-        // Never a HotelSetting row — this updates the real `users` table
-        // directly instead, and is unset here so a plaintext password
-        // never ends up written into the generic settings JSON blob below.
-        $this->updateAdminCredentials($data['admin_credentials'] ?? []);
-        unset($data['admin_credentials']);
-
-        foreach ($data as $key => $value) {
-            HotelSetting::query()->updateOrCreate(['key' => $key], ['value' => $value]);
+        if ($this->section === 'texts') {
+            $data['site_texts'] = SiteTexts::overrides($data['site_texts'] ?? []);
         }
 
-        // The password is never shown again, and the email reflects
-        // whatever is actually saved (unchanged if the new one was
-        // rejected as a duplicate) — never whatever was just typed.
-        $this->data['admin_credentials'] = [
-            'email' => auth()->user()?->email,
-            'password' => null,
-        ];
+        if ($this->section === 'homepage') {
+            $data['hero_crops'] = [];
+            $data['hero_images'] = [];
+            foreach ($this->data['hero_images'] ?? [] as $key => $path) {
+                if ($preview && $path instanceof TemporaryUploadedFile) {
+                    $path = $path->temporaryUrl();
+                }
+                if (! is_string($path)) {
+                    continue;
+                }
+                $data['hero_images'][] = $path;
+                foreach (['desktop', 'tablet', 'mobile'] as $mode) {
+                    $frame = $this->heroCrops[$key][$mode] ?? null;
+                    if (is_array($frame)) {
+                        $data['hero_crops'][hash('sha256', $path)][$mode] = [
+                            'x' => min(100, max(0, (float) ($frame['x'] ?? 50))),
+                            'y' => min(100, max(0, (float) ($frame['y'] ?? 50))),
+                            'zoom' => min(4, max(1, (float) ($frame['zoom'] ?? 1))),
+                        ];
+                    }
+                }
+            }
+        }
+
+        return $data;
+    }
+
+    public function connectDropbox(): void
+    {
+        abort_unless($this->section === 'storage' && ($this->data['media']['driver'] ?? null) === 'dropbox', 403);
+        $data = $this->validatedSettings()['media'];
+        $this->redirect(DropboxConnectController::begin($data['app_key'], $data['folder']));
+    }
+
+    public function checkDropbox(): void
+    {
+        abort_unless($this->section === 'storage' && ($this->data['media']['driver'] ?? null) === 'dropbox', 403);
+        $store = MediaStore::dropboxFor($this->validatedSettings()['media']);
+        try {
+            $available = app(DropboxStorage::class)->check($store);
+            Notification::make()->title(__('Dropbox is available. Free space: :mb MB', ['mb' => floor($available / 1_000_000)]))->success()->send();
+        } catch (\Throwable) {
+            Notification::make()->title(__('Dropbox unavailable. Check the folder and reconnect.'))->danger()->send();
+        }
+    }
+
+    public function previewSettings(?int $version = null): void
+    {
+        abort_unless(isset(HotelPublication::FIELDS[$this->section]), 404);
+        $values = $version === null ? $this->validatedSettings(true) : HotelPublication::previous($this->section, $version);
+        $this->dispatch('hotel-preview-ready', url: HotelPublication::previewUrl($this->section, $values), version: $version);
+    }
+
+    public function restoreVersion(int $version): void
+    {
+        abort_unless(isset(HotelPublication::FIELDS[$this->section]), 404);
+        HotelPublication::publish($this->section, HotelPublication::previous($this->section, $version), $this->revision, $version);
+        Notification::make()->title(__('Version restored'))->success()->send();
+        $this->redirect(static::getUrl(['section' => $this->section]));
+    }
+
+    /** @return array<int,object> */
+    protected function versions(): array
+    {
+        return DB::table('hotel_setting_versions')->where('section', $this->section)->orderByDesc('id')->get(['id', 'author', 'restored_from', 'created_at'])->all();
+    }
+
+    public function save(): void
+    {
+        try {
+            $data = $this->validatedSettings();
+        } finally {
+            if ($this->section === 'storage') {
+                $this->data['media']['key'] = null;
+                $this->data['media']['secret'] = null;
+            }
+        }
+        if (isset(HotelPublication::FIELDS[$this->section])) {
+            $this->revision = HotelPublication::publish($this->section, $data, $this->revision);
+            if ($this->section === 'texts') {
+                $this->data['site_texts'] = SiteTexts::values($data['site_texts']);
+            }
+        } elseif ($this->section === 'storage') {
+            MediaStore::configure($data['media']);
+            $this->dropboxReady = false;
+            $this->data['media'] = MediaStore::formValues();
+        } elseif ($this->section === 'account') {
+            $this->updateAdminCredentials($data['admin_credentials'] ?? []);
+            $this->data['admin_credentials'] = ['email' => auth()->user()?->email, 'password' => null];
+        } else {
+            foreach ($data as $key => $value) {
+                HotelSetting::query()->updateOrCreate(['key' => $key], ['value' => $value]);
+            }
+        }
+
+        $this->dispatch('hotel-settings-saved');
 
         Notification::make()
             ->title(__('Settings saved'))

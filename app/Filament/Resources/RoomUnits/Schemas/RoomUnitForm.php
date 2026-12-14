@@ -2,8 +2,10 @@
 
 namespace App\Filament\Resources\RoomUnits\Schemas;
 
+use App\Filament\RoomPhotoEditor;
 use App\Models\HotelSetting;
 use App\Models\Room;
+use App\Services\HotelMedia;
 use App\Services\ImageOptimizer;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\FileUpload;
@@ -54,6 +56,7 @@ class RoomUnitForm
                 Section::make(__('Photos and video'))
                     ->schema([
                         FileUpload::make('images')
+                            ->live()
                             ->label(__('This room\'s own photos'))
                             ->helperText(fn (Get $get): string => filled($get('images'))
                                 ? __('Recommended: landscape photos at least 1200px wide, JPG or PNG. They\'re automatically compressed to WebP, so file size isn\'t a concern.')
@@ -69,14 +72,16 @@ class RoomUnitForm
                             ->openable()
                             ->downloadable()
                             ->saveUploadedFileUsing(fn (TemporaryUploadedFile $file): string => app(ImageOptimizer::class)->storeAsWebp($file, 'room-units', 1200))
-                            ->disk('public')
+                            ->disk('public')->fetchFileInformation(false)->getUploadedFileUsing(fn (string $file): array => HotelMedia::fileInfo($file))
                             ->imagePreviewHeight('120')
                             ->panelLayout('grid'),
+                        ...RoomPhotoEditor::fields(),
                         FileUpload::make('video_path')
                             ->label(__('Room video'))
                             ->helperText(__('Recommended length: 10–15 seconds. MP4, up to 10 MB. The video appears after the photos.'))
-                            ->disk('public')
+                            ->disk('public')->fetchFileInformation(false)->getUploadedFileUsing(fn (string $file): array => HotelMedia::fileInfo($file))
                             ->directory('room-unit-videos')
+                            ->saveUploadedFileUsing(fn (TemporaryUploadedFile $file): string => HotelMedia::video($file))
                             ->visibility('public')
                             ->acceptedFileTypes(['video/mp4'])
                             ->maxSize(10240)

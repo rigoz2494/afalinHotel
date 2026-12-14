@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\File\File;
@@ -20,7 +19,7 @@ class ImageOptimizer
 
     /**
      * Re-encodes an upload as WebP, scaled down to $maxWidth when it is wider, and
-     * stores it on the public disk. Returns the path relative to that disk.
+     * stores it in the configured media store.
      *
      * $filenameHint, when given, is slugified into the stored filename
      * alongside its ULID — e.g. a seeder processing a source file named
@@ -28,7 +27,7 @@ class ImageOptimizer
      * frontend code filter on it without needing to inspect the image
      * itself. Omitted for plain admin uploads, which keep the bare ULID.
      */
-    public function storeAsWebp(File $file, string $directory, int $maxWidth, ?string $filenameHint = null): string
+    public function storeAsWebp(File $file, string $directory, int $maxWidth, ?string $filenameHint = null, ?int &$bytes = null): string
     {
         if (! in_array($file->getMimeType(), self::ACCEPTED_MIME_TYPES, true)) {
             throw new RuntimeException('The uploaded file is not a supported image type.');
@@ -57,9 +56,9 @@ class ImageOptimizer
         $slug = $filenameHint !== null ? Str::slug($filenameHint) : '';
         $path = $directory.'/'.($slug !== '' ? "{$slug}-" : '').Str::ulid().'.webp';
 
-        Storage::disk('public')->put($path, $webpBinary);
+        $bytes = strlen($webpBinary);
 
-        return $path;
+        return HotelMedia::put($path, $webpBinary, 'image/webp');
     }
 
     /**

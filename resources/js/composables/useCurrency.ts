@@ -97,10 +97,14 @@ export function provideCurrency(
     // Placement is per currency (admin-configurable), not per locale: "$100"
     // versus "100 ₴" is a currency convention, independent of the UI language.
     const formatConverted = (amount: number): string => {
-        const number = amountFormatter.format(amount);
+        const digits = amountFormatter.format(amount);
+        const number =
+            selected.value.code === 'RUB'
+                ? digits.replaceAll(',', '\u00a0')
+                : digits;
 
         return selected.value.symbol_position === 'after'
-            ? `${number} ${selected.value.symbol}`
+            ? `${number}\u00a0${selected.value.symbol}`
             : `${selected.value.symbol}${number}`;
     };
 

@@ -22,6 +22,11 @@ return [
         'key' => env('RESEND_API_KEY'),
     ],
 
+    'guest_review' => [
+        'url' => env('GUEST_REVIEW_GATEWAY_URL'),
+        'secret' => env('GUEST_REVIEW_GATEWAY_SECRET'),
+    ],
+
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),

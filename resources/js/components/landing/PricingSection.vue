@@ -1,17 +1,13 @@
 <script setup lang="ts">
+import CoastAction from './CoastAction.vue';
 import { useEventListener } from '@vueuse/core';
-import { ChevronDown, Percent, Minus, Plus, Sparkles, X } from '@lucide/vue';
+import { ChevronDown, Sparkles, X } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import ClientOnly from '@/components/ClientOnly.vue';
-import { useBookingBasket } from '@/composables/useBookingBasket';
+import RoomRate from '@/components/landing/RoomRate.vue';
 import { useCurrency } from '@/composables/useCurrency';
 import { localized, useLocale } from '@/composables/useLocale';
-import {
-    cellPrice,
-    isDeal,
-    isPriceOverride,
-    percentOffBase,
-} from '@/composables/usePricingDisplay';
+import { isDeal } from '@/composables/usePricingDisplay';
 import type {
     AdditionalService,
     HotelSettings,
@@ -24,7 +20,9 @@ const props = defineProps<{
     additionalServices: AdditionalService[];
 }>();
 
-const { quantityFor, add, decrement } = useBookingBasket();
+const hoverColumn = ref<number | null>(null);
+const focusColumn = ref<number | null>(null);
+const litColumn = computed(() => hoverColumn.value ?? focusColumn.value);
 const { format } = useCurrency();
 const { t, locale } = useLocale();
 
@@ -51,10 +49,10 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 <template>
     <section
         id="pricing"
-        class="landing-screen bg-coast-paper text-coast-ink relative flex scroll-mt-14 items-center justify-center px-4 py-10 sm:scroll-mt-16 sm:px-6 sm:py-14 lg:px-12"
+        class="landing-screen text-coast-ink relative flex scroll-mt-14 items-center justify-center px-4 py-10 sm:scroll-mt-16 sm:px-6 sm:py-14 lg:px-12"
     >
         <div
-            class="max-w-landing relative mx-auto flex w-full flex-col gap-4 sm:gap-6"
+            class="max-w-landing relative mx-auto flex w-full min-w-0 flex-col gap-4 sm:gap-6"
         >
             <div>
                 <Sparkles class="text-coast-blue size-5 sm:size-7 lg:size-6" />
@@ -118,176 +116,45 @@ useEventListener('keydown', (event: KeyboardEvent) => {
                             :key="row.room_id"
                             class="border-coast-line rounded-xl border bg-white p-3"
                         >
-                            <p class="truncate text-sm font-semibold">
+                            <p class="text-sm font-semibold">
                                 {{ localized(row.room_name, locale) }}
                             </p>
 
-                            <div
-                                class="mt-3 flex items-center justify-between gap-3"
-                            >
-                                <!--
-                                    Case C (override): the admin set a literal,
-                                    non-numeric price_override text instead of a
-                                    number — there's no single price here to add to
-                                    the basket, so this card has no Select button,
-                                    just the text itself.
-                                -->
-                                <span
-                                    v-if="isPriceOverride(row, selectedColumn)"
-                                    class="text-coast-ink text-base"
-                                    >{{ row.prices[selectedColumn.id] }}</span
-                                >
-                                <!--
-                                    Case B (deal): the final price is below the room's
-                                    base price. Show the base price struck through next
-                                    to the lower final price, with an offer badge.
-                                -->
-                                <div
-                                    v-else-if="isDeal(row, selectedColumn)"
-                                    class="flex min-w-0 flex-wrap items-center gap-1.5"
-                                >
-                                    <span
-                                        class="text-coast-muted text-xs line-through"
-                                        >{{
-                                            format(Number(row.base_price))
-                                        }}</span
-                                    >
-                                    <span
-                                        class="text-coast-blue text-base font-semibold"
-                                    >
-                                        {{
-                                            format(
-                                                cellPrice(row, selectedColumn),
-                                            )
-                                        }}
-                                    </span>
-                                    <span
-                                        class="bg-coast-blue inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold text-white"
-                                        :title="
-                                            t('percentOff', {
-                                                pct: percentOffBase(
-                                                    row,
-                                                    selectedColumn,
-                                                ),
-                                            })
-                                        "
-                                    >
-                                        <Percent class="size-2.5" />{{
-                                            percentOffBase(row, selectedColumn)
-                                        }}
-                                    </span>
-                                </div>
-                                <!--
-                                    Case A (flat): the final price is at or above the
-                                    base price — a peak-season rate, with no promo.
-                                -->
-                                <span v-else class="text-coast-ink text-base">
-                                    {{ format(cellPrice(row, selectedColumn)) }}
-                                </span>
-
-                                <!--
-                                    An override cell (Case C above) has no single
-                                    price to add to the basket, so it gets no
-                                    Select/stepper control at all — just the text.
-                                -->
-                                <template
-                                    v-if="!isPriceOverride(row, selectedColumn)"
-                                >
-                                    <button
-                                        v-if="
-                                            quantityFor(
-                                                row.room_id,
-                                                selectedColumn.label,
-                                            ) === 0
-                                        "
-                                        type="button"
-                                        class="bg-coast-blue hover:bg-coast-ink inline-flex shrink-0 items-center gap-1 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap text-white transition"
-                                        @click="
-                                            add(
-                                                row.room_id,
-                                                localized(
-                                                    row.room_name,
-                                                    locale,
-                                                ),
-                                                selectedColumn.label,
-                                                cellPrice(row, selectedColumn),
-                                            )
-                                        "
-                                    >
-                                        {{ t('select') }}
-                                        <Plus class="size-3.5" />
-                                    </button>
-                                    <div
-                                        v-else
-                                        class="bg-coast-mist flex shrink-0 items-center gap-1.5 rounded-full p-1"
-                                    >
-                                        <button
-                                            type="button"
-                                            :aria-label="t('removeOne')"
-                                            class="bg-coast-mist hover:bg-coast-line flex size-6 items-center justify-center rounded-full transition"
-                                            @click="
-                                                decrement(
-                                                    row.room_id,
-                                                    selectedColumn.label,
-                                                )
-                                            "
-                                        >
-                                            <Minus class="size-3" />
-                                        </button>
-                                        <span
-                                            class="min-w-4 text-center text-sm font-semibold"
-                                        >
-                                            {{
-                                                quantityFor(
-                                                    row.room_id,
-                                                    selectedColumn.label,
-                                                )
-                                            }}
-                                        </span>
-                                        <button
-                                            type="button"
-                                            :aria-label="t('addOneMore')"
-                                            class="bg-coast-blue hover:bg-coast-ink flex size-6 items-center justify-center rounded-full text-white transition"
-                                            @click="
-                                                add(
-                                                    row.room_id,
-                                                    localized(
-                                                        row.room_name,
-                                                        locale,
-                                                    ),
-                                                    selectedColumn.label,
-                                                    cellPrice(
-                                                        row,
-                                                        selectedColumn,
-                                                    ),
-                                                )
-                                            "
-                                        >
-                                            <Plus class="size-3" />
-                                        </button>
-                                    </div>
-                                </template>
+                            <div class="mt-2">
+                                <RoomRate :row="row" :column="selectedColumn" />
                             </div>
                         </li>
                     </ul>
                 </div>
 
-                <!-- Desktop (lg+): the full season × room matrix, unchanged. -->
                 <div
-                    class="border-coast-line hidden rounded-2xl border bg-white shadow-sm backdrop-blur lg:block"
+                    class="border-coast-line hidden overflow-x-auto rounded-2xl border bg-white shadow-sm lg:block"
                 >
-                    <table class="w-full text-left">
-                        <thead
-                            class="text-coast-blue text-xs tracking-widest uppercase"
-                        >
+                    <table
+                        @mouseleave="hoverColumn = null"
+                        class="w-full table-fixed text-center"
+                        :style="{
+                            minWidth: 18 + pricing.columns.length * 9 + 'rem',
+                        }"
+                    >
+                        <thead class="bg-coast-mist/80 text-coast-blue text-sm">
                             <tr class="border-coast-line border-b">
-                                <th class="px-6 py-1.5 font-medium">
+                                <th
+                                    scope="col"
+                                    @mouseenter="hoverColumn = null"
+                                    class="w-[31%] px-5 py-3 text-left font-semibold"
+                                >
                                     {{ t('roomColumn') }}
                                 </th>
                                 <th
+                                    scope="col"
                                     v-for="column in pricing.columns"
+                                    @mouseenter="hoverColumn = column.id"
+                                    :class="{
+                                        'lit-col': litColumn === column.id,
+                                    }"
                                     :key="column.id"
-                                    class="px-6 py-1.5 text-center font-medium"
+                                    class="border-coast-line/65 border-l px-2 py-3 font-semibold wrap-anywhere tabular-nums"
                                 >
                                     {{ column.label }}
                                 </th>
@@ -297,197 +164,32 @@ useEventListener('keydown', (event: KeyboardEvent) => {
                             <tr
                                 v-for="row in pricing.rows"
                                 :key="row.room_id"
-                                class="hover:bg-coast-mist/60 transition"
+                                class="rate-row transition"
+                                :class="{
+                                    'has-offer': pricing.columns.some((c) =>
+                                        isDeal(row, c),
+                                    ),
+                                }"
                             >
-                                <td
-                                    class="px-6 py-2 align-middle text-base font-medium"
+                                <th
+                                    scope="row"
+                                    @mouseenter="hoverColumn = null"
+                                    class="px-5 py-3 text-left align-middle text-sm leading-snug font-medium wrap-anywhere xl:text-base"
                                 >
                                     {{ localized(row.room_name, locale) }}
-                                </td>
+                                </th>
                                 <td
+                                    @mouseenter="hoverColumn = column.id"
+                                    @focusin="focusColumn = column.id"
+                                    @focusout="focusColumn = null"
+                                    :class="{
+                                        'lit-col': litColumn === column.id,
+                                    }"
                                     v-for="column in pricing.columns"
                                     :key="column.id"
-                                    class="px-3 py-1.5 align-top"
+                                    class="border-coast-line/65 border-l px-2 py-2.5 align-middle"
                                 >
-                                    <!--
-                                        A fixed min-height (`min-h-16`), not `h-full`: a
-                                        percentage height on a flex child doesn't reliably
-                                        resolve against a <td>'s row-equalized height across
-                                        browsers. Tall enough for the deal case (struck-through
-                                        price + final price + badge, possibly wrapped to two
-                                        lines) plus the button/stepper below it, so every cell
-                                        in the row ends up the same height, and `justify-between`
-                                        reliably locks every button to the same line.
-                                    -->
-                                    <div
-                                        class="flex min-h-[clamp(4rem,7.5svh,5.5rem)] flex-col items-start justify-between gap-1"
-                                    >
-                                        <!--
-                                            Case C (override): the admin set a literal,
-                                            non-numeric price_override text instead of a
-                                            number — there's no single price here to add to
-                                            the basket, so this cell has no Select button,
-                                            just the text itself.
-                                        -->
-                                        <span
-                                            v-if="isPriceOverride(row, column)"
-                                            class="text-coast-ink text-base"
-                                            >{{ row.prices[column.id] }}</span
-                                        >
-                                        <!--
-                                            Case B (deal): the final price is below the room's
-                                            base price — from a season markdown, a promo, or
-                                            both. Show the base price struck through next to
-                                            the lower final price, with an offer badge.
-                                        -->
-                                        <template
-                                            v-else-if="isDeal(row, column)"
-                                        >
-                                            <div
-                                                class="flex flex-wrap items-center gap-1.5"
-                                            >
-                                                <span
-                                                    class="text-coast-muted text-sm line-through"
-                                                    >{{
-                                                        format(
-                                                            Number(
-                                                                row.base_price,
-                                                            ),
-                                                        )
-                                                    }}</span
-                                                >
-                                                <span
-                                                    class="text-coast-blue text-base font-semibold"
-                                                >
-                                                    {{
-                                                        format(
-                                                            cellPrice(
-                                                                row,
-                                                                column,
-                                                            ),
-                                                        )
-                                                    }}
-                                                </span>
-                                                <span
-                                                    class="bg-coast-blue inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold text-white"
-                                                    :title="
-                                                        t('percentOff', {
-                                                            pct: percentOffBase(
-                                                                row,
-                                                                column,
-                                                            ),
-                                                        })
-                                                    "
-                                                >
-                                                    <Percent
-                                                        class="size-2.5"
-                                                    />{{
-                                                        percentOffBase(
-                                                            row,
-                                                            column,
-                                                        )
-                                                    }}
-                                                </span>
-                                            </div>
-                                        </template>
-                                        <!--
-                                            Case A (flat): the final price is at or above the
-                                            base price — a peak-season rate, with no promo. Shown
-                                            as a plain price: no strikethrough, no "markup" note.
-                                        -->
-                                        <span
-                                            v-else
-                                            class="text-coast-ink text-base"
-                                            >{{
-                                                format(cellPrice(row, column))
-                                            }}</span
-                                        >
-
-                                        <!--
-                                            An override cell (Case C above) has no single
-                                            price to add to the basket, so it gets no
-                                            Select/stepper control at all — just the text.
-                                        -->
-                                        <template
-                                            v-if="!isPriceOverride(row, column)"
-                                        >
-                                            <button
-                                                v-if="
-                                                    quantityFor(
-                                                        row.room_id,
-                                                        column.label,
-                                                    ) === 0
-                                                "
-                                                type="button"
-                                                class="bg-coast-blue hover:bg-coast-ink inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-white transition"
-                                                @click="
-                                                    add(
-                                                        row.room_id,
-                                                        localized(
-                                                            row.room_name,
-                                                            locale,
-                                                        ),
-                                                        column.label,
-                                                        cellPrice(row, column),
-                                                    )
-                                                "
-                                            >
-                                                {{ t('select') }}
-                                                <Plus class="size-3" />
-                                            </button>
-                                            <div
-                                                v-else
-                                                class="bg-coast-mist flex shrink-0 items-center gap-1.5 rounded-full p-1"
-                                            >
-                                                <button
-                                                    type="button"
-                                                    :aria-label="t('removeOne')"
-                                                    class="bg-coast-mist hover:bg-coast-line flex size-5 items-center justify-center rounded-full transition"
-                                                    @click="
-                                                        decrement(
-                                                            row.room_id,
-                                                            column.label,
-                                                        )
-                                                    "
-                                                >
-                                                    <Minus class="size-2.5" />
-                                                </button>
-                                                <span
-                                                    class="min-w-4 text-center text-xs font-semibold"
-                                                >
-                                                    {{
-                                                        quantityFor(
-                                                            row.room_id,
-                                                            column.label,
-                                                        )
-                                                    }}
-                                                </span>
-                                                <button
-                                                    type="button"
-                                                    :aria-label="
-                                                        t('addOneMore')
-                                                    "
-                                                    class="bg-coast-blue hover:bg-coast-ink flex size-5 items-center justify-center rounded-full text-white transition"
-                                                    @click="
-                                                        add(
-                                                            row.room_id,
-                                                            localized(
-                                                                row.room_name,
-                                                                locale,
-                                                            ),
-                                                            column.label,
-                                                            cellPrice(
-                                                                row,
-                                                                column,
-                                                            ),
-                                                        )
-                                                    "
-                                                >
-                                                    <Plus class="size-2.5" />
-                                                </button>
-                                            </div>
-                                        </template>
-                                    </div>
+                                    <RoomRate :row="row" :column="column" />
                                 </td>
                             </tr>
                         </tbody>
@@ -520,9 +222,10 @@ useEventListener('keydown', (event: KeyboardEvent) => {
                             <span class="text-coast-ink">{{
                                 localized(service.name, locale)
                             }}</span>
-                            <span class="text-coast-blue font-semibold">{{
-                                format(service.price)
-                            }}</span>
+                            <span
+                                class="text-coast-blue font-semibold whitespace-nowrap tabular-nums"
+                                >{{ format(service.price) }}</span
+                            >
                         </li>
                     </ul>
                 </div>
@@ -533,14 +236,15 @@ useEventListener('keydown', (event: KeyboardEvent) => {
                 table/cards' own height instead of always sitting pinned to
                 the section's bottom edge regardless of how tall they are. -->
                 <div class="mt-3 flex justify-center lg:hidden">
-                    <button
+                    <CoastAction
+                        secondary
                         type="button"
-                        class="border-coast-blue/50 text-coast-blue hover:bg-coast-mist inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm"
+                        class="text-sm"
                         @click="servicesOpen = true"
                     >
                         <Sparkles class="size-3.5 sm:size-4" />
                         {{ t('additionalServicesButton') }}
-                    </button>
+                    </CoastAction>
                 </div>
             </div>
         </div>
@@ -559,7 +263,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
                 >
                     <div
                         v-if="servicesOpen"
-                        class="fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm"
+                        class="coast-veil fixed inset-0 z-[70]"
                         @click="servicesOpen = false"
                     ></div>
                 </Transition>
@@ -576,7 +280,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
                 >
                     <div
                         v-if="servicesOpen"
-                        class="bg-coast-deep fixed inset-y-0 right-0 z-[71] flex h-full w-full max-w-md flex-col overflow-y-auto p-6 text-white shadow-2xl sm:p-8"
+                        class="coast-panel fixed inset-y-0 right-0 z-[71] flex h-full w-full max-w-md flex-col overflow-y-auto p-6 sm:p-8"
                         role="dialog"
                         aria-modal="true"
                         :aria-label="t('additionalServicesTitle')"
@@ -584,29 +288,31 @@ useEventListener('keydown', (event: KeyboardEvent) => {
                         <button
                             type="button"
                             :aria-label="t('closeAdditionalServices')"
-                            class="absolute top-4 right-4 rounded-full bg-white/10 p-2 transition hover:bg-white/20"
+                            class="coast-icon absolute top-4 right-4 size-10"
                             @click="servicesOpen = false"
                         >
                             <X class="size-5" />
                         </button>
-                        <h3 class="text-xl font-semibold sm:text-2xl">
+                        <h3
+                            class="font-coastal-heading pr-10 text-xl font-semibold sm:text-2xl"
+                        >
                             {{ t('additionalServicesTitle') }}
                         </h3>
-                        <p class="mt-2 text-sm text-stone-300">
+                        <p class="text-coast-muted mt-2 text-sm">
                             {{ t('additionalServicesIntro') }}
                         </p>
 
-                        <ul class="mt-5 divide-y divide-white/10">
+                        <ul class="divide-coast-line mt-5 divide-y">
                             <li
                                 v-for="service in additionalServices"
                                 :key="service.id"
                                 class="flex items-center justify-between gap-4 py-3"
                             >
-                                <span class="text-sm text-stone-100">
+                                <span class="text-coast-ink text-sm">
                                     {{ localized(service.name, locale) }}
                                 </span>
                                 <span
-                                    class="text-coast-tide text-sm font-semibold"
+                                    class="text-coast-blue shrink-0 text-sm font-semibold tabular-nums"
                                 >
                                     {{ format(service.price) }}
                                 </span>
@@ -618,3 +324,23 @@ useEventListener('keydown', (event: KeyboardEvent) => {
         </ClientOnly>
     </section>
 </template>
+
+<style scoped>
+.rate-row:hover,
+table:not(:hover) .rate-row:focus-within,
+.lit-col {
+    background-color: color-mix(in srgb, var(--room-tint) 27%, transparent);
+}
+.rate-row:hover th,
+table:not(:hover) .rate-row:focus-within th,
+thead .lit-col {
+    color: var(--room-accent);
+    font-weight: 700;
+}
+.rate-row td:hover,
+table:not(:hover) .rate-row td:focus-within {
+    background-color: color-mix(in srgb, var(--room-tint) 45%, transparent);
+    box-shadow: inset 0 0 0 1px var(--room-accent);
+    border-radius: 0.7rem;
+}
+</style>

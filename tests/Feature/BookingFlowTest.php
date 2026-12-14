@@ -12,12 +12,64 @@ use App\Models\RoomUnit;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class BookingFlowTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_quote_and_retried_booking_match_across_seasons(): void
+    {
+        Queue::fake();
+        $this->travelTo(now()->setDate(2027, 6, 1));
+        $room = Room::factory()->create(['base_price' => 4000, 'discount_percentage' => null]);
+        PricingPeriod::factory()->create(['starts_on' => '01.06', 'ends_on' => '30.06', 'modifier_percentage' => 25]);
+        PricingPeriod::factory()->create(['starts_on' => '01.07', 'ends_on' => '31.07', 'modifier_percentage' => 50]);
+        $payload = [
+            'name' => 'Test guest',
+            'phone' => '+1 202 555 0142',
+            'request_id' => (string) Str::uuid(),
+            'check_in' => '2027-06-30',
+            'check_out' => '2027-07-02',
+            'rooms' => [['room_id' => $room->id, 'quantity' => 1]],
+        ];
+        $this->postJson(route('api.v1.pricing.quote'), $payload)->assertOk()->assertJsonPath('total', 11000);
+        for ($i = 0; $i < 2; $i++) {
+            $this->postJson(route('api.v1.callback-requests.store'), $payload)->assertSuccessful();
+        }
+        $this->assertSame(11000.0, CallbackRequest::query()->sole()->total_price);
+        $payload['check_out'] = '2027-08-02';
+        $this->postJson(route('api.v1.pricing.quote'), $payload)->assertOk()->assertJsonPath('total', null);
+    }
+
+    public function test_stay_dates_are_validated_and_room_rates_are_multiplied_by_nights(): void
+    {
+        Queue::fake();
+        $this->travelTo(now()->setDate(2027, 7, 1));
+        $room = Room::factory()->create(['base_price' => 4000]);
+        $service = AdditionalService::factory()->create(['price' => 300]);
+        $payload = [
+            'name' => 'Test guest',
+            'phone' => '+1 202 555 0142',
+            'check_in' => '2027-07-03',
+            'rooms' => [['room_id' => $room->id, 'quantity' => 2]],
+            'services' => [['service_id' => $service->id, 'quantity' => 1]],
+        ];
+
+        $this->postJson(route('api.v1.callback-requests.store'), $payload + ['check_out' => '2027-07-03'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('check_out');
+
+        $this->postJson(route('api.v1.callback-requests.store'), $payload + ['check_out' => '2027-07-06'])
+            ->assertCreated();
+
+        $booking = CallbackRequest::query()->sole();
+        $this->assertSame('2027-07-03', $booking->check_in);
+        $this->assertSame('2027-07-06', $booking->check_out);
+        $this->assertSame(24300.0, $booking->total_price);
+    }
 
     public function test_seasonal_room_and_services_reach_the_admin_with_the_correct_total(): void
     {

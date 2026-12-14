@@ -4,7 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-/** @phpstan-type BookingData array{name: string, phone: string, message: string|null, wants_balcony: bool, special_requests: string|null, room_number: string|null, currency: string|null, rooms: list<array{room_id: int, period: string|null, quantity: int}>, services: list<array{service_id: int, quantity: int}>} */
+/** @phpstan-type BookingData array{request_id: string|null, name: string, check_in: string|null, check_out: string|null, phone: string, message: string|null, wants_balcony: bool, special_requests: string|null, room_number: string|null, currency: string|null, rooms: list<array{room_id: int, period: string|null, quantity: int}>, services: list<array{service_id: int, quantity: int}>} */
 class StoreCallbackRequestRequest extends FormRequest
 {
     /** @return BookingData */
@@ -13,7 +13,10 @@ class StoreCallbackRequestRequest extends FormRequest
         $data = $this->validated();
 
         return [
+            'request_id' => $data['request_id'] ?? null,
             'name' => $data['name'],
+            'check_in' => $data['check_in'] ?? null,
+            'check_out' => $data['check_out'] ?? null,
             'phone' => $data['phone'],
             'message' => $data['message'] ?? null,
             'wants_balcony' => (bool) ($data['wants_balcony'] ?? false),
@@ -38,8 +41,11 @@ class StoreCallbackRequestRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'request_id' => ['nullable', 'uuid'],
             'name' => ['required', 'string', 'max:100'],
             'phone' => ['required', 'string', 'regex:/^\+?[0-9\s\-()]{7,20}$/'],
+            'check_in' => ['bail', 'required_with:check_out', 'nullable', 'date_format:Y-m-d', 'after_or_equal:'.now('Europe/Moscow')->toDateString()],
+            'check_out' => ['bail', 'required_with:check_in', 'nullable', 'date_format:Y-m-d', 'after:check_in'],
             'message' => ['nullable', 'string', 'max:2000'],
             'wants_balcony' => ['nullable', 'boolean'],
             'special_requests' => ['nullable', 'string', 'max:2000'],

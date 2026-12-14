@@ -3,9 +3,9 @@
 namespace App\Http\Resources;
 
 use App\Models\Room;
+use App\Services\HotelMedia;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * @mixin Room
@@ -19,18 +19,23 @@ class RoomResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'use_category_photos' => $this->use_category_photos,
+            'image_crops' => array_map(fn (string $path) => $this->image_crops[hash('sha256', $path)] ?? null,
+                array_values($this->images ?? [])),
             'slug' => $this->slug,
             'name' => $this->name,
             'description' => $this->description,
             // Absolute, not relative: used as og:image on each room's own
             // sitemap URL, which platforms like Telegram fetch directly.
             'images' => collect($this->images ?? [])
-                ->map(fn (string $path): string => str_starts_with($path, 'http') ? $path : url(Storage::disk('public')->url($path)))
+                ->map(fn (string $path): string => str_starts_with($path, 'http') ? $path : url(HotelMedia::url($path)))
                 ->values()
                 ->all(),
             'base_price' => $this->base_price,
             'amenities' => [
                 'capacity' => $this->capacity,
+                'area_m2' => $this->area_m2,
+                'floors' => $this->floors,
                 'bed_type' => $this->bed_type,
                 // A fixed vocabulary of tags (see Room::AMENITY_TAGS), each
                 // mapped to one icon and a bilingual label on the frontend —

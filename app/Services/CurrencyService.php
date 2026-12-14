@@ -18,13 +18,13 @@ class CurrencyService
      *
      * @return Collection<int, Currency>
      */
-    public function selectable(): Collection
+    public function selectable(?string $localeMode = null): Collection
     {
         $currencies = Currency::query()->active()->ordered()->get()
             ->sortByDesc('is_base')
             ->values();
 
-        $forcedCode = match ($this->settings->all()['locale_mode'] ?? 'multilingual') {
+        $forcedCode = match ($localeMode ?? $this->settings->all()['locale_mode'] ?? 'multilingual') {
             'ru_only' => 'RUB',
             'en_only' => 'USD',
             default => null,

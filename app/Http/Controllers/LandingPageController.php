@@ -14,6 +14,7 @@ use App\Services\AdditionalServiceService;
 use App\Services\CurrencyService;
 use App\Services\FaqService;
 use App\Services\GalleryService;
+use App\Services\HotelPublication;
 use App\Services\HotelSettingService;
 use App\Services\PricingService;
 use App\Services\RoomService;
@@ -37,16 +38,26 @@ class LandingPageController extends Controller
         }
 
         $table = $pricing->table();
-        $hotel = HotelSettingsResource::make($settings->all())->resolve();
+        $values = $settings->all();
+        $preview = $request->query->has('preview_settings');
+        $hotel = HotelSettingsResource::make($preview ? HotelPublication::preview($request, $values) : $values)->resolve();
+        if ($preview) {
+            $hotel['settings_preview'] = true;
+            $hotel['preloader_preview'] = $request->attributes->get('preview_preloader', false);
+        }
 
         if ($request->user() && $request->query->has('preview_theme') && $request->hasValidSignature()) {
             $hotel['seasonal_theme'] = HotelSetting::seasonalTheme($request->query->get('preview_theme'));
+            if ($request->query->has('preview_preloader')) {
+                $hotel['preloader_style'] = HotelSetting::preloaderStyle($request->query->get('preview_preloader'));
+                $hotel['preloader_preview'] = true;
+            }
         }
 
         return Inertia::render('Landing', [
             'hotel' => $hotel,
             'showDemoData' => app()->environment('local'),
-            'currencies' => CurrencyResource::collection($currencies->selectable())->resolve(),
+            'currencies' => CurrencyResource::collection($currencies->selectable($hotel['locale_mode']))->resolve(),
             'rooms' => RoomResource::collection($rooms->listActive()),
             'faqs' => FaqResource::collection($faqs->listActive()),
             'additionalServices' => AdditionalServiceResource::collection($additionalServices->listActive()),

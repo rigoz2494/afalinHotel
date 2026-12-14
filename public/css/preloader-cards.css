@@ -1,0 +1,211 @@
+.loader-picker {
+    --paper: #f7fbfe;
+    --mist: #f1f7fb;
+    --tide: #96dcf1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+    gap: 16px;
+}
+.loader-picker[data-season='autumn'] {
+    --paper: #f8f7f1;
+    --mist: #eeefe5;
+    --tide: #d0dbb1;
+}
+.loader-picker[data-season='winter'] {
+    --paper: #f6f7fa;
+    --mist: #ecf0f7;
+    --tide: #bfd5ef;
+}
+.loader-picker[data-season='spring'] {
+    --paper: #fafcf8;
+    --mist: #e9f1e6;
+    --tide: #b9e4ca;
+}
+.loader-card {
+    display: flex;
+    flex-direction: column;
+    border-radius: 15px;
+    border: 1px solid #8794a54d;
+    padding: 6px;
+    cursor: pointer;
+    transition:
+        border-color 0.2s,
+        box-shadow 0.2s;
+}
+.loader-card:hover {
+    border-color: #6a9896;
+}
+.loader-card:has(input:checked) {
+    border-color: #19877f;
+    box-shadow: 0 0 0 1px #19877f;
+}
+.loader-card:has(input:focus-visible) {
+    outline: 3px solid #679fd9;
+    outline-offset: 3px;
+}
+.loader-art {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: clamp(128px, 12vw, 180px);
+    overflow: hidden;
+    border-radius: 10px;
+    background: radial-gradient(
+        ellipse at 50% 40%,
+        white,
+        var(--paper) 44%,
+        var(--mist)
+    );
+}
+.loader-art img {
+    position: absolute;
+    width: 52%;
+    max-width: 180px;
+    filter: url('#loader-color-preview');
+}
+.loader-art[data-style='sea'] svg {
+    position: absolute;
+    bottom: 0;
+    left: -15%;
+    width: 130%;
+    height: 25%;
+    fill: var(--tide);
+}
+.loader-art[data-style='premium'] {
+    background: radial-gradient(
+        ellipse at 50% 40%,
+        #174b66,
+        #082e49 48%,
+        #03192d
+    );
+}
+.loader-art[data-style='premium'] img {
+    filter: url('#loader-white-preview');
+}
+.loader-art[data-style='premium'] svg {
+    position: absolute;
+    top: 76%;
+    width: 40%;
+}
+.loader-art[data-style='signature'] {
+    background: radial-gradient(
+        ellipse at 50% 46%,
+        var(--paper) 25%,
+        var(--mist) 90%
+    );
+}
+.loader-art[data-style='signature'] img {
+    width: 63%;
+    max-width: 210px;
+}
+.loader-choice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 14px 10px 6px;
+    font-size: 15px;
+}
+.loader-choice input {
+    flex-shrink: 0;
+    accent-color: #19877f;
+}
+.loader-desc {
+    margin: 0 10px 10px;
+    opacity: 0.76;
+    font-size: 13px;
+    line-height: 1.55;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .loader-card:is(:hover, :focus-within) [data-style='sea'] svg {
+        animation: card-surf 2.8s ease-in-out infinite alternate;
+    }
+    .loader-card:is(:hover, :focus-within) [data-style='premium'] path {
+        stroke-dasharray: 1;
+        animation: card-line 0.85s ease-out both;
+    }
+    .loader-card:is(:hover, :focus-within) .dolphin {
+        animation: card-rise 0.28s ease-out both;
+    }
+    .loader-card:is(:hover, :focus-within) .letters {
+        animation: card-write 0.42s 0.13s ease-out both;
+    }
+    .loader-card:is(:hover, :focus-within) .swell {
+        animation: card-write 0.32s 0.39s ease-out both;
+    }
+}
+.loader-art .dolphin {
+    clip-path: polygon(
+        63% 0,
+        100% 0,
+        100% 77%,
+        94% 79%,
+        90% 68%,
+        83% 47%,
+        63% 47%
+    );
+}
+.loader-art .letters {
+    clip-path: polygon(
+        0 0,
+        63% 0,
+        63% 47%,
+        83% 47%,
+        86% 68%,
+        80% 71%,
+        35% 72%,
+        29% 82%,
+        26% 100%,
+        0 100%
+    );
+}
+.loader-art .swell {
+    clip-path: polygon(
+        26% 100%,
+        29% 82%,
+        35% 72%,
+        80% 71%,
+        86% 68%,
+        90% 68%,
+        94% 79%,
+        100% 77%,
+        100% 100%
+    );
+}
+.loader-art .letters,
+.loader-art .swell {
+    mask: linear-gradient(black, black) left center/100% 100% no-repeat;
+}
+@keyframes card-surf {
+    from {
+        transform: translateX(-10%);
+    }
+    to {
+        transform: translateX(10%);
+    }
+}
+@keyframes card-line {
+    from {
+        stroke-dashoffset: 1;
+    }
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+@keyframes card-rise {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+@keyframes card-write {
+    from {
+        mask-size: 0% 100%;
+    }
+    to {
+        mask-size: 100% 100%;
+    }
+}

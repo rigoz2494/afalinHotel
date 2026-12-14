@@ -19,6 +19,9 @@ class DispatchBookingWebhook implements ShouldQueue
 
     public int $tries = 3;
 
+    /** @var list<int> */
+    public array $backoff = [30, 120];
+
     public int $timeout = 15;
 
     /**
@@ -37,6 +40,10 @@ class DispatchBookingWebhook implements ShouldQueue
             ->withHeaders($this->headers)
             ->asJson()
             ->post($this->url, $this->payload);
+
+        if ($response->serverError() || in_array($response->status(), [408, 429], true)) {
+            throw new \RuntimeException('Booking gateway returned HTTP '.$response->status().'.');
+        }
 
         if ($response->failed()) {
             Log::warning('Booking webhook delivery failed.', [

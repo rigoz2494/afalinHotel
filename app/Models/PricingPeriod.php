@@ -25,7 +25,7 @@ class PricingPeriod extends Model
     /** @use HasFactory<PricingPeriodFactory> */
     use HasFactory;
 
-    protected $fillable = ['name', 'modifier_percentage', 'sort_order', 'is_active'];
+    protected $fillable = ['name', 'starts_on', 'ends_on', 'modifier_percentage', 'sort_order', 'is_active'];
 
     /**
      * @return array<string, string>

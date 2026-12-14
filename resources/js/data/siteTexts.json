@@ -1,0 +1,817 @@
+{
+    "roomFinder": {
+        "group": "Rooms",
+        "ru": "Подобрать номер",
+        "en": "Find a room"
+    },
+    "savedRooms": {
+        "group": "Rooms",
+        "ru": "Избранное",
+        "en": "Favourites"
+    },
+    "saveRoom": {
+        "group": "Rooms",
+        "ru": "Добавить в избранное",
+        "en": "Add to favourites"
+    },
+    "unsaveRoom": {
+        "group": "Rooms",
+        "ru": "Убрать из избранного",
+        "en": "Remove from favourites"
+    },
+    "savedHint": {
+        "group": "Rooms",
+        "ru": "Отмечайте категории звёздочкой. Они сохранятся в этом браузере.",
+        "en": "Star a category to save it in this browser."
+    },
+    "savedTemporary": {
+        "group": "Rooms",
+        "ru": "Хранилище браузера недоступно. Выбор сохранится до обновления страницы.",
+        "en": "Browser storage is unavailable. Favourites will last until you reload."
+    },
+    "findGuests": {
+        "group": "Rooms",
+        "ru": "Сколько гостей?",
+        "en": "Guests"
+    },
+    "findBudget": {
+        "group": "Rooms",
+        "ru": "Бюджет за ночь",
+        "en": "Budget per night"
+    },
+    "findAny": {
+        "group": "Rooms",
+        "ru": "Неважно",
+        "en": "Any"
+    },
+    "findBalcony": {
+        "group": "Rooms",
+        "ru": "Нужен балкон",
+        "en": "With balcony"
+    },
+    "findHint": {
+        "group": "Rooms",
+        "ru": "Подбор по условиям проживания. Наличие на ваши даты подтвердит администратор.",
+        "en": "Matches are based on room features. Our team will confirm availability for your dates."
+    },
+    "findNone": {
+        "group": "Rooms",
+        "ru": "Нет совпадений. Попробуйте изменить условия.",
+        "en": "No matches. Try changing your preferences."
+    },
+    "findReset": {
+        "group": "Rooms",
+        "ru": "Сбросить",
+        "en": "Reset"
+    },
+    "compareSaved": {
+        "group": "Rooms",
+        "ru": "Сравнить выбранные",
+        "en": "Compare selected"
+    },
+    "findCount": {
+        "group": "Rooms",
+        "ru": "Подходит категорий — {n}",
+        "en": "Matching categories — {n}"
+    },
+    "previewDisabled": {
+        "group": "Booking",
+        "ru": "Заявки отключены в предпросмотре",
+        "en": "Requests disabled in preview"
+    },
+    "contactPhone": {
+        "group": "Contacts",
+        "ru": "Телефон",
+        "en": "Phone"
+    },
+    "contactEmail": {
+        "group": "Contacts",
+        "ru": "Эл. почта",
+        "en": "Email"
+    },
+    "contactAddress": {
+        "group": "Contacts",
+        "ru": "Адрес",
+        "en": "Address"
+    },
+    "navHome": {
+        "group": "Navigation",
+        "ru": "Главная",
+        "en": "Home"
+    },
+    "navRooms": {
+        "group": "Navigation",
+        "ru": "Номера",
+        "en": "Rooms"
+    },
+    "navPricing": {
+        "group": "Navigation",
+        "ru": "Цены",
+        "en": "Prices"
+    },
+    "navAbout": {
+        "group": "Navigation",
+        "ru": "О нас",
+        "en": "About Us"
+    },
+    "navLocation": {
+        "group": "Navigation",
+        "ru": "Расположение",
+        "en": "Location"
+    },
+    "navReviews": {
+        "group": "Navigation",
+        "ru": "Отзывы",
+        "en": "Reviews"
+    },
+    "navFaq": {
+        "group": "Navigation",
+        "ru": "Вопросы",
+        "en": "FAQ"
+    },
+    "navContact": {
+        "group": "Navigation",
+        "ru": "Контакты",
+        "en": "Contacts"
+    },
+    "localizationControls": {
+        "group": "Navigation",
+        "ru": "Настройки языка и валюты",
+        "en": "Localization controls"
+    },
+    "languageLabel": {
+        "group": "Navigation",
+        "ru": "Язык",
+        "en": "Language"
+    },
+    "currencyLabel": {
+        "group": "Navigation",
+        "ru": "Валюта",
+        "en": "Currency"
+    },
+    "loading": {
+        "group": "Navigation",
+        "ru": "Загрузка",
+        "en": "Loading"
+    },
+    "toggleNavigationMenu": {
+        "group": "Navigation",
+        "ru": "Открыть меню навигации",
+        "en": "Toggle navigation menu"
+    },
+    "navigationMenu": {
+        "group": "Navigation",
+        "ru": "Меню навигации",
+        "en": "Navigation menu"
+    },
+    "menuLabel": {
+        "group": "Navigation",
+        "ru": "Меню",
+        "en": "Menu"
+    },
+    "sectionNavigation": {
+        "group": "Navigation",
+        "ru": "Навигация по разделам",
+        "en": "Section navigation"
+    },
+    "goTo": {
+        "group": "Navigation",
+        "ru": "Перейти к {label}",
+        "en": "Go to {label}"
+    },
+    "nightlyRate": {
+        "group": "Room comparison",
+        "ru": "Цена за ночь",
+        "en": "Per night"
+    },
+    "compareRooms": {
+        "group": "Room comparison",
+        "ru": "Сравнить номера",
+        "en": "Compare rooms"
+    },
+    "compareTitle": {
+        "group": "Room comparison",
+        "ru": "Сравнение категорий",
+        "en": "Compare room types"
+    },
+    "addThird": {
+        "group": "Room comparison",
+        "ru": "Добавить третью категорию",
+        "en": "Add a third room type"
+    },
+    "removeThird": {
+        "group": "Room comparison",
+        "ru": "Убрать третью категорию",
+        "en": "Remove third room type"
+    },
+    "viewRoom": {
+        "group": "Room comparison",
+        "ru": "К номеру",
+        "en": "View room"
+    },
+    "floors": {
+        "group": "Room comparison",
+        "ru": "Этажи",
+        "en": "Floors"
+    },
+    "area": {
+        "group": "Room comparison",
+        "ru": "Площадь, м²",
+        "en": "Area, m²"
+    },
+    "balcony": {
+        "group": "Room comparison",
+        "ru": "Балкон",
+        "en": "Balcony"
+    },
+    "yesAvailable": {
+        "group": "Room comparison",
+        "ru": "Есть",
+        "en": "Yes"
+    },
+    "noAvailable": {
+        "group": "Room comparison",
+        "ru": "Нет",
+        "en": "No"
+    },
+    "someUnits": {
+        "group": "Room comparison",
+        "ru": "В части номеров",
+        "en": "Some rooms"
+    },
+    "allAlbums": {
+        "group": "Photo albums",
+        "ru": "Все фото",
+        "en": "All photos"
+    },
+    "pool": {
+        "group": "Photo albums",
+        "ru": "Бассейн",
+        "en": "Pool"
+    },
+    "grounds": {
+        "group": "Photo albums",
+        "ru": "Территория",
+        "en": "Grounds"
+    },
+    "beach": {
+        "group": "Photo albums",
+        "ru": "Пляж и море",
+        "en": "Beach & sea"
+    },
+    "seaDistance": {
+        "group": "Homepage hero",
+        "ru": "{n} м до моря",
+        "en": "{n} m to the sea"
+    },
+    "bySea": {
+        "group": "Homepage hero",
+        "ru": "Рядом с морем",
+        "en": "Near the sea"
+    },
+    "parking": {
+        "group": "Homepage hero",
+        "ru": "Парковка",
+        "en": "Parking"
+    },
+    "viewRooms": {
+        "group": "Homepage hero",
+        "ru": "Смотреть номера",
+        "en": "View rooms"
+    },
+    "roomCounter": {
+        "group": "Rooms",
+        "ru": "Номер {n} из {total}",
+        "en": "Room {n} / {total}"
+    },
+    "roomDetailsHeading": {
+        "group": "Rooms",
+        "ru": "Детали номера",
+        "en": "Room Details"
+    },
+    "previousPhoto": {
+        "group": "Rooms",
+        "ru": "Предыдущее фото",
+        "en": "Previous photo"
+    },
+    "nextPhoto": {
+        "group": "Rooms",
+        "ru": "Следующее фото",
+        "en": "Next photo"
+    },
+    "previousSlide": {
+        "group": "Rooms",
+        "ru": "Предыдущий слайд",
+        "en": "Previous slide"
+    },
+    "nextSlide": {
+        "group": "Rooms",
+        "ru": "Следующий слайд",
+        "en": "Next slide"
+    },
+    "roomVideo": {
+        "group": "Rooms",
+        "ru": "Видео номера",
+        "en": "Room video"
+    },
+    "showPhoto": {
+        "group": "Rooms",
+        "ru": "Показать фото {n}",
+        "en": "Show photo {n}"
+    },
+    "previousRoom": {
+        "group": "Rooms",
+        "ru": "Предыдущий номер",
+        "en": "Previous room"
+    },
+    "nextRoom": {
+        "group": "Rooms",
+        "ru": "Следующий номер",
+        "en": "Next room"
+    },
+    "viewPricesAvailability": {
+        "group": "Rooms",
+        "ru": "Смотреть цены",
+        "en": "View rates"
+    },
+    "viewAvailableRooms": {
+        "group": "Rooms",
+        "ru": "Посмотреть комнаты",
+        "en": "Explore rooms"
+    },
+    "availableRoomsModalTitle": {
+        "group": "Rooms",
+        "ru": "Доступные номера",
+        "en": "Available Rooms"
+    },
+    "roomTypeSelectLabel": {
+        "group": "Rooms",
+        "ru": "Категория номера",
+        "en": "Room category"
+    },
+    "roomNumberSelectLabel": {
+        "group": "Rooms",
+        "ru": "Номер комнаты",
+        "en": "Room number"
+    },
+    "roomNumberOption": {
+        "group": "Rooms",
+        "ru": "Номер {number}",
+        "en": "Room {number}"
+    },
+    "hasBalcony": {
+        "group": "Rooms",
+        "ru": "Есть балкон",
+        "en": "Has a balcony"
+    },
+    "noBalconyUnit": {
+        "group": "Rooms",
+        "ru": "Без балкона",
+        "en": "No balcony"
+    },
+    "capacity": {
+        "group": "Rooms",
+        "ru": "Вместимость",
+        "en": "Capacity"
+    },
+    "guestLimit": {
+        "group": "Rooms",
+        "ru": "До {n} чел.",
+        "en": "Up to {n}"
+    },
+    "bed": {
+        "group": "Rooms",
+        "ru": "Кровать",
+        "en": "Bed"
+    },
+    "amenityDoubleBed": {
+        "group": "Amenities",
+        "ru": "Двуспальная кровать",
+        "en": "Double bed"
+    },
+    "amenityTwinBeds": {
+        "group": "Amenities",
+        "ru": "Раздельные кровати",
+        "en": "Twin beds"
+    },
+    "amenitySofa": {
+        "group": "Amenities",
+        "ru": "Диван",
+        "en": "Sofa"
+    },
+    "amenityArmchair": {
+        "group": "Amenities",
+        "ru": "Кресло",
+        "en": "Armchair"
+    },
+    "amenityTable": {
+        "group": "Amenities",
+        "ru": "Стол",
+        "en": "Table"
+    },
+    "amenityNightstand": {
+        "group": "Amenities",
+        "ru": "Тумба",
+        "en": "Nightstand"
+    },
+    "amenityChairs": {
+        "group": "Amenities",
+        "ru": "Стулья",
+        "en": "Chairs"
+    },
+    "amenityWardrobe": {
+        "group": "Amenities",
+        "ru": "Шкаф-купе",
+        "en": "Wardrobe"
+    },
+    "amenityHanger": {
+        "group": "Amenities",
+        "ru": "Напольная вешалка",
+        "en": "Coat rack"
+    },
+    "amenityTv": {
+        "group": "Amenities",
+        "ru": "Телевизор",
+        "en": "TV"
+    },
+    "amenityAc": {
+        "group": "Amenities",
+        "ru": "Кондиционер",
+        "en": "AC"
+    },
+    "amenityFridge": {
+        "group": "Amenities",
+        "ru": "Холодильник",
+        "en": "Fridge"
+    },
+    "amenitySafeBox": {
+        "group": "Amenities",
+        "ru": "Сейф",
+        "en": "Safe"
+    },
+    "pricingIntro": {
+        "group": "Prices",
+        "ru": "Выберите номер и период проживания, чтобы добавить тариф в заявку.",
+        "en": "Choose a room and a period to add it to your booking request."
+    },
+    "selectPeriodLabel": {
+        "group": "Prices",
+        "ru": "Выберите период",
+        "en": "Select Period"
+    },
+    "roomColumn": {
+        "group": "Prices",
+        "ru": "Номер",
+        "en": "Room"
+    },
+    "from": {
+        "group": "Prices",
+        "ru": "от",
+        "en": "from"
+    },
+    "perNight": {
+        "group": "Prices",
+        "ru": "за ночь",
+        "en": "per night"
+    },
+    "total": {
+        "group": "Prices",
+        "ru": "Итого:",
+        "en": "Total:"
+    },
+    "select": {
+        "group": "Prices",
+        "ru": "Выбрать",
+        "en": "Select"
+    },
+    "percentOff": {
+        "group": "Prices",
+        "ru": "Скидка {pct}%",
+        "en": "{pct}% off"
+    },
+    "selectedRooms": {
+        "group": "Prices",
+        "ru": "Выбранные номера",
+        "en": "Selected rooms"
+    },
+    "noRoomsSelected": {
+        "group": "Prices",
+        "ru": "Выберите номер и период в разделе «Цены».",
+        "en": "Choose a room and a date range under Prices."
+    },
+    "decreaseQuantity": {
+        "group": "Prices",
+        "ru": "Уменьшить количество",
+        "en": "Decrease quantity"
+    },
+    "increaseQuantity": {
+        "group": "Prices",
+        "ru": "Увеличить количество",
+        "en": "Increase quantity"
+    },
+    "removeRoom": {
+        "group": "Prices",
+        "ru": "Удалить номер",
+        "en": "Remove room"
+    },
+    "removeOne": {
+        "group": "Prices",
+        "ru": "Убрать один",
+        "en": "Remove one"
+    },
+    "addOneMore": {
+        "group": "Prices",
+        "ru": "Добавить ещё",
+        "en": "Add one more"
+    },
+    "openPhoto": {
+        "group": "Photo albums",
+        "ru": "Открыть фото: {alt}",
+        "en": "Open photo: {alt}"
+    },
+    "locationIntro": {
+        "group": "Location and reviews",
+        "ru": "Удобно расположен в Феодосии, Республика Крым.",
+        "en": "Conveniently located in Feodosia, Republic of Crimea."
+    },
+    "openInYandexMaps": {
+        "group": "Location and reviews",
+        "ru": "Открыть в Яндекс Картах",
+        "en": "Open in Yandex Maps"
+    },
+    "locationMapTitle": {
+        "group": "Location and reviews",
+        "ru": "Карта с расположением гостевого дома",
+        "en": "Map showing the hotel's location"
+    },
+    "tapToUnlockMap": {
+        "group": "Location and reviews",
+        "ru": "Нажмите, чтобы открыть карту",
+        "en": "Tap to interact with the map"
+    },
+    "reviewsIntro": {
+        "group": "Location and reviews",
+        "ru": "Гости делятся впечатлениями об отдыхе на Яндекс Картах.",
+        "en": "See what our guests say on Yandex Maps."
+    },
+    "reviewsWidgetTitle": {
+        "group": "Location and reviews",
+        "ru": "Отзывы гостей на Яндекс Картах",
+        "en": "Guest reviews on Yandex Maps"
+    },
+    "tapToUnlockReviews": {
+        "group": "Location and reviews",
+        "ru": "Нажмите, чтобы пролистать отзывы",
+        "en": "Tap to scroll through reviews"
+    },
+    "contactIntro": {
+        "group": "Contacts",
+        "ru": "Выберите номера выше и оставьте свои данные — мы вам скоро перезвоним.",
+        "en": "Pick your rooms above, then leave your details and our team will call you back shortly."
+    },
+    "backToTop": {
+        "group": "Navigation",
+        "ru": "Наверх",
+        "en": "Back to top"
+    },
+    "bookNow": {
+        "group": "Navigation",
+        "ru": "Забронировать",
+        "en": "Book now"
+    },
+    "completeBooking": {
+        "group": "Navigation",
+        "ru": "Проверить заявку",
+        "en": "Review request"
+    },
+    "completeBookingRequestAria": {
+        "group": "Booking",
+        "ru": "Заявка на бронирование",
+        "en": "Booking request"
+    },
+    "close": {
+        "group": "Booking",
+        "ru": "Закрыть",
+        "en": "Close"
+    },
+    "completeYourBooking": {
+        "group": "Booking",
+        "ru": "Заявка на бронирование",
+        "en": "Booking request"
+    },
+    "reviewSelectedRooms": {
+        "group": "Booking",
+        "ru": "Проверьте выбранные номера и оставьте свои данные.",
+        "en": "Review your selected rooms and send us your details."
+    },
+    "namePlaceholder": {
+        "group": "Booking",
+        "ru": "Ваше имя",
+        "en": "Your name"
+    },
+    "phonePlaceholder": {
+        "group": "Booking",
+        "ru": "Телефон +7 915 000 00 00",
+        "en": "Phone, e.g. +1 555 010 2030"
+    },
+    "messagePlaceholder": {
+        "group": "Booking",
+        "ru": "Сообщение (необязательно)",
+        "en": "Message (optional)"
+    },
+    "sending": {
+        "group": "Booking",
+        "ru": "Отправка…",
+        "en": "Sending…"
+    },
+    "sendRequest": {
+        "group": "Booking",
+        "ru": "Отправить заявку",
+        "en": "Send request"
+    },
+    "chooseRoom": {
+        "group": "Booking",
+        "ru": "Выбрать эту комнату",
+        "en": "Choose this room"
+    },
+    "clearRoomChoice": {
+        "group": "Booking",
+        "ru": "Убрать",
+        "en": "Clear"
+    },
+    "calculatingStay": {
+        "group": "Booking",
+        "ru": "Считаем стоимость…",
+        "en": "Calculating…"
+    },
+    "confirmPrice": {
+        "group": "Booking",
+        "ru": "Стоимость уточнит администратор",
+        "en": "Our team will confirm the price"
+    },
+    "bookingSummary": {
+        "group": "Booking",
+        "ru": "Итог заявки",
+        "en": "Request summary"
+    },
+    "checkInDate": {
+        "group": "Booking",
+        "ru": "Заезд",
+        "en": "Check-in"
+    },
+    "checkOutDate": {
+        "group": "Booking",
+        "ru": "Выезд",
+        "en": "Check-out"
+    },
+    "bookingDateError": {
+        "group": "Booking",
+        "ru": "Заезд возможен с сегодняшнего дня. Укажите обе даты, выезд позже заезда.",
+        "en": "Enter both dates, with check-out after check-in."
+    },
+    "bookingStayEstimate": {
+        "group": "Booking",
+        "ru": "Итого за поездку",
+        "en": "Stay total"
+    },
+    "bookingNumberOfNights": {
+        "group": "Booking",
+        "ru": "ночей:",
+        "en": "nights:"
+    },
+    "bookingRequestedRoom": {
+        "group": "Booking",
+        "ru": "Желаемый номер",
+        "en": "Preferred room"
+    },
+    "bookingRoomsPerNight": {
+        "group": "Booking",
+        "ru": "Номера за ночь",
+        "en": "Rooms per night"
+    },
+    "bookingServicesTotal": {
+        "group": "Booking",
+        "ru": "Услуги",
+        "en": "Extras total"
+    },
+    "bookingConfirmationNote": {
+        "group": "Booking",
+        "ru": "Администратор свяжется с вами и подтвердит наличие.",
+        "en": "Our team will contact you to confirm availability."
+    },
+    "sentThanks": {
+        "group": "Booking",
+        "ru": "Спасибо! Мы скоро вам позвоним.",
+        "en": "Thanks! We'll call you shortly."
+    },
+    "sendError": {
+        "group": "Booking",
+        "ru": "Что-то пошло не так. Проверьте данные и попробуйте снова.",
+        "en": "Something went wrong. Check your details and try again."
+    },
+    "invalidPhone": {
+        "group": "Booking",
+        "ru": "Пожалуйста, введите полный номер телефона.",
+        "en": "Please enter a complete phone number."
+    },
+    "balconyPreference": {
+        "group": "Booking",
+        "ru": "Пожелание: номер с балконом",
+        "en": "Preference: room with a balcony"
+    },
+    "specialRequestsLabel": {
+        "group": "Booking",
+        "ru": "Особые пожелания к заселению",
+        "en": "Special requests for check-in"
+    },
+    "specialRequestsPlaceholder": {
+        "group": "Booking",
+        "ru": "Например, тихая сторона или отдельные одеяла",
+        "en": "e.g. quiet side, separate blankets, early arrival"
+    },
+    "additionalServicesButton": {
+        "group": "Additional services",
+        "ru": "Дополнительные услуги",
+        "en": "Additional Services"
+    },
+    "additionalServicesTitle": {
+        "group": "Additional services",
+        "ru": "Дополнительные услуги",
+        "en": "Additional Services"
+    },
+    "additionalServicesIntro": {
+        "group": "Additional services",
+        "ru": "Добавьте нужные услуги в заявку на бронирование.",
+        "en": "Add any services you need to your booking request."
+    },
+    "closeAdditionalServices": {
+        "group": "Additional services",
+        "ru": "Закрыть дополнительные услуги",
+        "en": "Close additional services"
+    },
+    "addExtraServices": {
+        "group": "Additional services",
+        "ru": "Добавить услуги",
+        "en": "Add extra services"
+    },
+    "noServicesAdded": {
+        "group": "Additional services",
+        "ru": "Не выбрано — по желанию",
+        "en": "None added — optional"
+    },
+    "orDivider": {
+        "group": "Contacts",
+        "ru": "или",
+        "en": "or"
+    },
+    "directCallPrefix": {
+        "group": "Contacts",
+        "ru": "Позвоните нам по номеру",
+        "en": "Call us at"
+    },
+    "directCallSuffix": {
+        "group": "Contacts",
+        "ru": "Подскажем, какой номер выбрать.",
+        "en": "We can help you choose a room."
+    },
+    "bookingReceivedTitle": {
+        "group": "Booking",
+        "ru": "Заявка получена",
+        "en": "Request received"
+    },
+    "bookingReceivedMessage": {
+        "group": "Booking",
+        "ru": "Спасибо — менеджер скоро свяжется с вами, чтобы уточнить детали.",
+        "en": "Thank you! Our team will contact you shortly to confirm the details."
+    },
+    "metaDefaultDescription": {
+        "group": "SEO",
+        "ru": "Посмотрите номера в {hotel}, сравните сезонные тарифы и отправьте заявку на бронирование.",
+        "en": "Explore rooms at {hotel}, compare seasonal rates and send a booking request."
+    },
+    "wifi": {
+        "group": "Homepage hero",
+        "ru": "Wi-Fi",
+        "en": "Wi-Fi"
+    },
+    "poolHighlight": {
+        "group": "Homepage hero",
+        "ru": "Бассейн",
+        "en": "Pool"
+    },
+    "seafrontView": {
+        "group": "Photo albums",
+        "ru": "Вид на побережье с высоты",
+        "en": "Aerial view of the seafront"
+    },
+    "readReviews": {
+        "group": "Location and reviews",
+        "ru": "Читать отзывы в Яндекс Картах",
+        "en": "Read reviews on Yandex Maps"
+    },
+    "mapAddress": {
+        "group": "Location and reviews",
+        "en": "1-B Revolutsionnaya St., Feodosia, Republic of Crimea, 298100",
+        "ru": "ул. Революционная, 1Б, г. Феодосия, Республика Крым, 298100"
+    }
+}

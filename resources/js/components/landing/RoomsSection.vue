@@ -1,12 +1,19 @@
 <script setup lang="ts">
+import { usePhotoSwipe } from '@/composables/usePhotoSwipe';
 import {
+    Star,
     BedDouble,
+    Layers,
+    Maximize2,
     ChevronLeft,
     ChevronRight,
     Percent,
     Users,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
+import CoastAction from '@/components/landing/CoastAction.vue';
+import RoomFinder from './RoomFinder.vue';
+import RoomComparison from './RoomComparison.vue';
 import RoomUnitModal from '@/components/landing/RoomUnitModal.vue';
 import { useAmenityTags } from '@/composables/useAmenityTags';
 import { useCurrency } from '@/composables/useCurrency';
@@ -17,8 +24,15 @@ import {
     isDeal,
     percentOffBase,
 } from '@/composables/usePricingDisplay';
-import type { HotelSettings, PricingTable, Room } from '@/types/landing';
+import type {
+    HotelSettings,
+    PricingTable,
+    Room,
+    RoomPhotoCrop,
+    RoomUnit,
+} from '@/types/landing';
 
+const emit = defineEmits<{ book: [] }>();
 const props = defineProps<{
     hotel: HotelSettings;
     rooms: Room[];
@@ -53,35 +67,46 @@ const activeRoom = computed(() => props.rooms[activeIndex.value]);
 // is met (or it runs out).
 const GALLERY_TARGET = 5;
 
+function photosOf(room: Room | RoomUnit) {
+    return room.images.map((src, index) => ({
+        src,
+        crop: room.image_crops?.[index],
+    }));
+}
+
+function frameStyle(crop?: RoomPhotoCrop | null) {
+    const style: Record<string, string> = {};
+    for (const mode of ['desktop', 'mobile'] as const) {
+        const frame = crop?.[mode];
+        if (!frame) continue;
+        style[`--${mode}-focus`] = `${frame.x}% ${frame.y}%`;
+        style[`--${mode}-zoom`] = String(frame.zoom);
+    }
+    return style;
+}
+
 const showcaseImages = computed(() => {
-    const perUnitPhotos = activeRoom.value.units.map((unit) =>
-        unit.images.filter((src) => !src.toLowerCase().includes('bath')),
-    );
-
-    const pool: string[] = [];
-
+    const room = activeRoom.value;
+    const category = photosOf(room);
+    if (room.use_category_photos && category.length) return category;
+    const suitable = (photo: { src: string }) =>
+        !photo.src.toLowerCase().includes('bath');
+    const groups = room.units.map((unit) => photosOf(unit).filter(suitable));
+    const pool: typeof category = [];
     for (
-        let round = 0;
+        let i = 0;
         pool.length < GALLERY_TARGET &&
-        perUnitPhotos.some((photos) => photos.length > round);
-        round++
+        groups.some((group) => group.length > i);
+        i++
     ) {
-        for (const photos of perUnitPhotos) {
-            if (photos[round] && pool.length < GALLERY_TARGET) {
-                pool.push(photos[round]);
-            }
+        for (const group of groups) {
+            const photo = group[i];
+            if (photo && !pool.some((p) => p.src === photo.src))
+                pool.push(photo);
+            if (pool.length === GALLERY_TARGET) break;
         }
     }
-
-    // No units seeded yet (or none with their own photos) — fall back to
-    // the room type's own type-level photo, filtered the same way.
-    if (pool.length === 0) {
-        return activeRoom.value.images.filter(
-            (src) => !src.toLowerCase().includes('bath'),
-        );
-    }
-
-    return pool;
+    return pool.length ? pool : category.filter(suitable);
 });
 const activeRoomName = computed(() =>
     localized(activeRoom.value.name, locale.value),
@@ -94,6 +119,16 @@ const activeRoomAmenityTags = computed(() =>
 );
 
 const unitModalOpen = ref(false);
+const comparison = ref<InstanceType<typeof RoomComparison>>();
+const initialUnitId = ref<number>();
+const favourites = ref<number[]>([]);
+const finder = ref<InstanceType<typeof RoomFinder>>();
+function chooseRoom(id: number, unitId?: number) {
+    activeIndex.value = props.rooms.findIndex((r) => r.id === id);
+    initialUnitId.value = unitId;
+    if (unitId) unitModalOpen.value = true;
+    else document.getElementById('rooms')?.scrollIntoView({ block: 'start' });
+}
 
 // The cheapest active month for this room, shown as the card's teaser price.
 // Falls back to the plain base price if there is no matching pricing row
@@ -137,8 +172,6 @@ watch(activeIndex, () => {
     imageIndex.value = 0;
 });
 
-// Capacity and bed type only — TV/AC/furniture are amenity tags now
-// (activeRoomAmenityTags above), not separate fields.
 const amenityItems = computed(() => {
     const { amenities } = activeRoom.value;
 
@@ -146,13 +179,25 @@ const amenityItems = computed(() => {
         {
             icon: Users,
             label: t('capacity'),
-            value: t('guestsCount', { n: amenities.capacity }),
+            value: t('guestLimit', { n: amenities.capacity }),
         },
         {
             icon: BedDouble,
             label: t('bed'),
             value: localized(amenities.bed_type, locale.value),
         },
+        ...(amenities.area_m2
+            ? [
+                  {
+                      icon: Maximize2,
+                      label: t('area'),
+                      value: String(amenities.area_m2),
+                  },
+              ]
+            : []),
+        ...(amenities.floors
+            ? [{ icon: Layers, label: t('floors'), value: amenities.floors }]
+            : []),
     ];
 });
 
@@ -170,47 +215,78 @@ const stepImage = (direction: 1 | -1): void => {
 
     imageIndex.value = (imageIndex.value + direction + total) % total;
 };
+const swipe = usePhotoSwipe(stepImage);
 </script>
 
 <template>
     <section
         id="rooms"
-        class="landing-screen bg-coast-mist text-coast-ink flex scroll-mt-14 flex-col justify-center sm:scroll-mt-16"
+        class="landing-screen text-coast-ink flex scroll-mt-14 flex-col justify-center sm:scroll-mt-16"
     >
         <div class="max-w-landing mx-auto w-full px-4 sm:px-6 lg:px-8">
             <div class="py-8 sm:py-12 lg:px-4">
-                <h2
-                    class="font-coastal-heading mb-5 text-3xl leading-tight font-medium sm:text-5xl"
+                <div
+                    class="mb-5 flex flex-wrap items-center justify-between gap-3"
                 >
-                    {{ localized(hotel.section_headings.rooms, locale) }}
-                </h2>
+                    <h2
+                        class="font-coastal-heading text-3xl leading-tight font-medium sm:text-5xl"
+                    >
+                        {{ localized(hotel.section_headings.rooms, locale) }}
+                    </h2>
+                    <div class="room-tools flex flex-wrap gap-2">
+                        <RoomFinder
+                            ref="finder"
+                            v-model="favourites"
+                            :rooms="rooms"
+                            :pricing="pricing"
+                            @choose="chooseRoom"
+                            @compare="
+                                (ids, period) =>
+                                    comparison?.compare(ids, period)
+                            "
+                        />
+                        <RoomComparison
+                            ref="comparison"
+                            v-if="rooms.length > 1"
+                            :current="activeRoom"
+                            :rooms="rooms"
+                            :pricing="pricing"
+                            @choose="chooseRoom"
+                        />
+                    </div>
+                </div>
                 <div
                     class="grid items-start gap-5 sm:gap-8 lg:grid-cols-[1.5fr_1fr] lg:items-center 2xl:items-start"
                 >
                     <div v-if="showcaseImages.length" class="min-w-0">
                         <div
-                            class="bg-coast-line relative aspect-video overflow-hidden rounded-xl lg:aspect-auto lg:h-[clamp(19rem,calc(100svh-17rem),min(37rem,42vw))]"
+                            v-on="swipe"
+                            class="photo-surface bg-coast-line relative aspect-video overflow-hidden rounded-xl lg:aspect-auto lg:h-[clamp(19rem,calc(100svh-17rem),min(37rem,42vw))]"
                         >
                             <Transition
-                                mode="out-in"
-                                enter-active-class="transition-opacity duration-500"
+                                enter-active-class="transition-opacity duration-300 motion-reduce:transition-none"
                                 enter-from-class="opacity-0"
-                                leave-active-class="transition-opacity duration-500"
+                                leave-active-class="transition-opacity duration-300 motion-reduce:transition-none"
                                 leave-to-class="opacity-0"
                             >
                                 <img
+                                    v-if="showcaseImages[imageIndex]"
                                     :key="`${activeRoom.id}-${imageIndex}`"
-                                    :src="showcaseImages[imageIndex]"
+                                    :src="showcaseImages[imageIndex].src"
+                                    :style="
+                                        frameStyle(
+                                            showcaseImages[imageIndex].crop,
+                                        )
+                                    "
                                     :alt="`${activeRoomName} photo ${imageIndex + 1}`"
-                                    class="absolute inset-0 h-full w-full object-cover"
-                                    loading="lazy"
+                                    class="room-frame absolute inset-0 h-full w-full object-cover"
                                     decoding="async"
                                 />
                             </Transition>
                             <template v-if="showcaseImages.length > 1">
                                 <button
                                     type="button"
-                                    class="absolute top-1/2 left-2 -translate-y-1/2 rounded-full bg-black/50 p-1.5 text-white backdrop-blur hover:bg-black/70 sm:left-4 sm:p-2"
+                                    class="absolute top-1/2 left-2 -translate-y-1/2 rounded-full border border-white/90 bg-black/20 p-3 text-white backdrop-blur-md hover:bg-black/40 sm:left-4 sm:p-3"
                                     :aria-label="t('previousPhoto')"
                                     @click="stepImage(-1)"
                                 >
@@ -218,7 +294,7 @@ const stepImage = (direction: 1 | -1): void => {
                                 </button>
                                 <button
                                     type="button"
-                                    class="absolute top-1/2 right-2 -translate-y-1/2 rounded-full bg-black/50 p-1.5 text-white backdrop-blur hover:bg-black/70 sm:right-4 sm:p-2"
+                                    class="absolute top-1/2 right-2 -translate-y-1/2 rounded-full border border-white/90 bg-black/20 p-3 text-white backdrop-blur-md hover:bg-black/40 sm:right-4 sm:p-3"
                                     :aria-label="t('nextPhoto')"
                                     @click="stepImage(1)"
                                 >
@@ -228,10 +304,10 @@ const stepImage = (direction: 1 | -1): void => {
                         </div>
                         <div
                             v-if="showcaseImages.length > 1"
-                            class="mt-2 flex gap-1.5 overflow-x-auto pb-1 sm:gap-2"
+                            class="mt-2 flex [scrollbar-width:none] gap-1.5 overflow-x-auto pb-1 sm:gap-2"
                         >
                             <button
-                                v-for="(src, index) in showcaseImages"
+                                v-for="({ src, crop }, index) in showcaseImages"
                                 :key="src + index"
                                 type="button"
                                 class="h-11 w-16 shrink-0 overflow-hidden rounded-md border-2 transition sm:h-14 sm:w-20"
@@ -248,7 +324,8 @@ const stepImage = (direction: 1 | -1): void => {
                                     alt=""
                                     loading="lazy"
                                     decoding="async"
-                                    class="h-full w-full object-cover"
+                                    :style="frameStyle(crop)"
+                                    class="room-frame h-full w-full object-cover"
                                 />
                             </button>
                         </div>
@@ -267,10 +344,38 @@ const stepImage = (direction: 1 | -1): void => {
                                         })
                                     }}
                                 </p>
-                                <div class="flex gap-2">
+                                <div class="flex items-center gap-2">
                                     <button
                                         type="button"
-                                        class="bg-coast-mist hover:bg-coast-line rounded-full p-2"
+                                        class="coast-icon size-11"
+                                        :aria-pressed="
+                                            favourites.includes(activeRoom.id)
+                                        "
+                                        :aria-label="
+                                            t(
+                                                favourites.includes(
+                                                    activeRoom.id,
+                                                )
+                                                    ? 'unsaveRoom'
+                                                    : 'saveRoom',
+                                            )
+                                        "
+                                        @click="finder?.toggle(activeRoom.id)"
+                                    >
+                                        <Star
+                                            class="size-5 transition-transform motion-safe:active:scale-125"
+                                            :fill="
+                                                favourites.includes(
+                                                    activeRoom.id,
+                                                )
+                                                    ? 'currentColor'
+                                                    : 'none'
+                                            "
+                                        />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="coast-icon size-11"
                                         :aria-label="t('previousRoom')"
                                         @click="stepRoom(-1)"
                                     >
@@ -278,7 +383,7 @@ const stepImage = (direction: 1 | -1): void => {
                                     </button>
                                     <button
                                         type="button"
-                                        class="bg-coast-mist hover:bg-coast-line rounded-full p-2"
+                                        class="coast-icon size-10"
                                         :aria-label="t('nextRoom')"
                                         @click="stepRoom(1)"
                                     >
@@ -310,16 +415,9 @@ const stepImage = (direction: 1 | -1): void => {
                                     />
                                 </li>
                             </ul>
-                            <!--
-                    A fixed height, not just a minimum: `line-clamp-2` caps
-                    how tall this can grow and `min-h` guarantees it never
-                    shrinks below two lines either, so switching rooms can't
-                    shift the price/CTA row or the amenity grid below it,
-                    whichever room's description happens to be shorter or
-                    longer than another's.
-                -->
+
                             <p
-                                class="text-coast-muted mt-2 line-clamp-2 min-h-[2.5rem] text-sm sm:mt-3 sm:min-h-[3rem] sm:text-base"
+                                class="text-coast-muted mt-2 min-h-[2.5rem] text-sm sm:mt-3 sm:min-h-[3rem] sm:text-base"
                             >
                                 {{ activeRoomDescription }}
                             </p>
@@ -355,7 +453,7 @@ const stepImage = (direction: 1 | -1): void => {
                                             bestPercentOff
                                         }}
                                     </span>
-                                    {{ t('slashPerNight') }}
+                                    {{ t('perNight') }}
                                 </p>
                                 <!--
                         Case A (flat): the cheapest available month is still at or
@@ -367,27 +465,29 @@ const stepImage = (direction: 1 | -1): void => {
                                     <span class="font-semibold">{{
                                         format(bestPrice)
                                     }}</span>
-                                    {{ t('slashPerNight') }}
+                                    {{ t('perNight') }}
                                 </p>
-                                <button
+                                <CoastAction
                                     v-if="pricing.columns.length"
-                                    type="button"
-                                    class="bg-coast-blue hover:bg-coast-ink rounded-full px-5 py-2 text-xs font-semibold text-white transition sm:text-sm"
+                                    class="text-sm"
                                     @click="goToPricing"
+                                    >{{
+                                        t('viewPricesAvailability')
+                                    }}</CoastAction
                                 >
-                                    {{ t('viewPricesAvailability') }}
-                                </button>
                             </div>
                             <!-- Opens the modal below, listing this room type's own
                 specific numbered rooms. -->
-                            <button
+                            <CoastAction
                                 v-if="activeRoom.units.length"
-                                type="button"
-                                class="border-coast-blue/50 text-coast-blue hover:bg-coast-mist mt-3 w-full rounded-full border px-5 py-2 text-xs font-semibold transition sm:mt-4 sm:w-auto sm:text-sm lg:mt-3"
-                                @click="unitModalOpen = true"
+                                secondary
+                                class="mt-3 w-full text-sm sm:w-auto"
+                                @click="
+                                    initialUnitId = undefined;
+                                    unitModalOpen = true;
+                                "
+                                >{{ t('viewAvailableRooms') }}</CoastAction
                             >
-                                {{ t('viewAvailableRooms') }}
-                            </button>
                         </div>
 
                         <div class="border-coast-line border-t pt-4">
@@ -424,6 +524,41 @@ const stepImage = (direction: 1 | -1): void => {
             </div>
         </div>
 
-        <RoomUnitModal v-model="unitModalOpen" :room="activeRoom" />
+        <RoomUnitModal
+            @book="emit('book')"
+            v-model="unitModalOpen"
+            :initial-room="activeRoom"
+            :initial-unit-id="initialUnitId"
+            :rooms="rooms"
+        />
     </section>
 </template>
+
+<style scoped>
+@media (max-width: 40rem) {
+    .room-tools {
+        width: 100%;
+    }
+    .room-tools :deep(button.tool),
+    .room-tools :deep(.compare-trigger) {
+        flex: 1 1 auto;
+        justify-content: center;
+        padding-inline: 0.7rem;
+        font-size: 0.81rem;
+    }
+}
+
+.room-frame {
+    --focus: var(--mobile-focus, 50% 50%);
+    --zoom: var(--mobile-zoom, 1);
+    object-position: var(--focus);
+    transform-origin: var(--focus);
+    transform: scale(var(--zoom));
+}
+@media (min-width: 64rem) {
+    .room-frame {
+        --focus: var(--desktop-focus, 50% 50%);
+        --zoom: var(--desktop-zoom, 1);
+    }
+}
+</style>

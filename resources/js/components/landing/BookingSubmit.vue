@@ -1,19 +1,24 @@
 <script setup lang="ts">
+import { useHotelSettings } from '@/composables/useHotelSettings';
+import CoastAction from './CoastAction.vue';
 import { computed } from 'vue';
 import BookingSuccessOverlay from '@/components/landing/BookingSuccessOverlay.vue';
 import { useBookingBasket } from '@/composables/useBookingBasket';
 import { useBookingSubmission } from '@/composables/useBookingSubmission';
 import { useCurrency } from '@/composables/useCurrency';
-import { useLocale } from '@/composables/useLocale';
+import { localized, useLocale } from '@/composables/useLocale';
 import { useRoomSelection } from '@/composables/useRoomSelection';
 import { useServiceBasket } from '@/composables/useServiceBasket';
 
-const { status, successOverlayOpen } = useBookingSubmission();
+defineProps<{ formId: string }>();
+const { status, successOverlayOpen, stayNights, stayPrice, calculating } =
+    useBookingSubmission();
 const { items: rooms } = useBookingBasket();
 const { items: services } = useServiceBasket();
-const { selectedRoomNumber } = useRoomSelection();
+const { selectedRoomNumber, clearPreference } = useRoomSelection();
 const { convert, formatConverted } = useCurrency();
-const { t } = useLocale();
+const hotel = useHotelSettings();
+const { t, locale } = useLocale();
 
 const roomsPerNight = computed(() =>
     rooms.value.reduce(
@@ -48,8 +53,8 @@ const servicesTotal = computed(() =>
                     class="flex justify-between gap-3"
                 >
                     <span>
-                        {{ room.roomName }}
-                        <template v-if="room.period">
+                        {{ localized(room.roomName, locale) }}
+                        <template v-if="room.period && !stayNights">
                             ({{ room.period }})</template
                         >
                     </span>
@@ -60,18 +65,28 @@ const servicesTotal = computed(() =>
                     :key="`service-${service.serviceId}`"
                     class="flex justify-between gap-3"
                 >
-                    <span>{{ service.name }}</span>
+                    <span>{{ localized(service.name, locale) }}</span>
                     <span class="shrink-0">× {{ service.quantity }}</span>
                 </li>
             </ul>
             <p v-if="selectedRoomNumber" class="text-coast-muted">
                 {{ t('bookingRequestedRoom') }} № {{ selectedRoomNumber }}
+                <button
+                    type="button"
+                    class="text-coast-blue ml-2 font-semibold underline underline-offset-4"
+                    @click="clearPreference"
+                >
+                    {{ t('clearRoomChoice') }}
+                </button>
             </p>
             <dl
                 v-if="rooms.length || services.length"
                 class="border-coast-line text-coast-ink space-y-1 border-t pt-2"
             >
-                <div v-if="rooms.length" class="flex justify-between gap-3">
+                <div
+                    v-if="rooms.length && !stayNights"
+                    class="flex justify-between gap-3"
+                >
                     <dt>{{ t('bookingRoomsPerNight') }}</dt>
                     <dd class="shrink-0 font-semibold">
                         {{ formatConverted(roomsPerNight) }}
@@ -83,31 +98,58 @@ const servicesTotal = computed(() =>
                         {{ formatConverted(servicesTotal) }}
                     </dd>
                 </div>
+                <div
+                    v-if="stayNights && rooms.length && stayPrice !== null"
+                    class="flex justify-between gap-3"
+                >
+                    <dt>
+                        {{ t('bookingStayEstimate') }} ({{
+                            t('bookingNumberOfNights')
+                        }}
+                        {{ stayNights }})
+                    </dt>
+                    <dd class="shrink-0 font-semibold">
+                        {{ formatConverted(stayPrice + servicesTotal) }}
+                    </dd>
+                </div>
+                <div
+                    v-if="stayNights && rooms.length && stayPrice === null"
+                    aria-live="polite"
+                >
+                    {{ calculating ? t('calculatingStay') : t('confirmPrice') }}
+                </div>
             </dl>
         </div>
-        <p class="text-coast-muted mb-2 text-xs sm:text-sm">
-            {{ t('bookingConfirmationNote') }}
-        </p>
-        <!--
-            `form="booking-form"` ties this button to BookingForm.vue's
-            <form> by id, even though that form lives in a different
-            component entirely — clicking this still submits exactly that
-            form (and fires its `@submit.prevent`), so moving this button
-            wherever the responsive layout needs it never breaks the
-            actual submission.
-        -->
-        <button
-            type="submit"
-            form="booking-form"
-            :disabled="status === 'sending'"
-            class="bg-coast-blue hover:bg-coast-ink w-full rounded-full px-6 py-2 text-xs font-medium text-white transition disabled:opacity-60 sm:w-auto sm:px-8 sm:py-3 sm:text-base"
-        >
-            {{ status === 'sending' ? t('sending') : t('sendRequest') }}
-        </button>
-        <p v-if="status === 'error'" class="mt-2 text-sm text-red-700">
-            {{ t('sendError') }}
-        </p>
+        <div class="flex flex-col items-center gap-3 text-center">
+            <p class="text-coast-muted text-xs sm:text-sm">
+                {{ t('bookingConfirmationNote') }}
+            </p>
+            <CoastAction
+                type="submit"
+                :form="formId"
+                :disabled="hotel.settings_preview || status === 'sending'"
+                class="w-full sm:w-72"
+            >
+                {{
+                    hotel.settings_preview
+                        ? t('previewDisabled')
+                        : status === 'sending'
+                          ? t('sending')
+                          : t('sendRequest')
+                }}
+            </CoastAction>
+            <p
+                v-if="status === 'error'"
+                role="alert"
+                class="text-sm text-red-700"
+            >
+                {{ t('sendError') }}
+            </p>
+        </div>
 
-        <BookingSuccessOverlay v-model="successOverlayOpen" />
+        <BookingSuccessOverlay
+            v-if="formId === 'booking-form'"
+            v-model="successOverlayOpen"
+        />
     </div>
 </template>

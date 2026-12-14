@@ -1,9 +1,10 @@
+import type { Room } from '@/types/landing';
 import { computed, ref } from 'vue';
 
 export type BasketItem = {
     key: string;
     roomId: number;
-    roomName: string;
+    roomName: Room['name'];
     period: string | null;
     // Per-night price in the hotel's base currency, after any discount. It is
     // converted to the guest's selected currency only when displayed or submitted.
@@ -19,7 +20,7 @@ export type BasketItem = {
  */
 const items = ref<BasketItem[]>([]);
 
-// Same room selected for a different month/price is a separate line.
+// A category has one current rate selection for the shared stay.
 const keyFor = (roomId: number, period: string | null): string =>
     `${roomId}:${period ?? 'base'}`;
 
@@ -30,7 +31,7 @@ export function useBookingBasket() {
 
     const add = (
         roomId: number,
-        roomName: string,
+        roomName: Room['name'],
         period: string | null,
         basePrice: number,
     ): void => {
@@ -38,10 +39,16 @@ export function useBookingBasket() {
         const existing = items.value.find((item) => item.key === key);
 
         if (existing) {
-            existing.quantity += 1;
+            if (existing.quantity < 10) existing.quantity += 1;
             return;
         }
 
+        const previous = items.value.find((item) => item.roomId === roomId);
+        if (previous) {
+            Object.assign(previous, { key, period, basePrice, roomName });
+            return;
+        }
+        if (items.value.length >= 20) return;
         items.value.push({
             key,
             roomId,

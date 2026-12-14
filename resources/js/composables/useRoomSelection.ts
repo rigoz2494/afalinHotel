@@ -1,18 +1,22 @@
-import { ref } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useBookingBasket } from '@/composables/useBookingBasket';
 
-/**
- * Module-level (singleton) state, the same pattern as useBookingBasket: the
- * specific room number a guest last picked in the Section 2 "View Available
- * Rooms" modal, remembered so BookingForm can include it as a preference
- * when they submit — a guest preference, not a confirmed assignment, the
- * same way wants_balcony works.
- */
-const selectedRoomNumber = ref<string | null>(null);
+const preferred = ref<{ roomId: number; number: string } | null>(null);
+const selectedRoomNumber = computed(() => preferred.value?.number ?? null);
 
 export function useRoomSelection() {
-    const setSelectedRoomNumber = (number: string | null): void => {
-        selectedRoomNumber.value = number;
+    const { items } = useBookingBasket();
+    const clearPreference = () => {
+        preferred.value = null;
     };
 
-    return { selectedRoomNumber, setSelectedRoomNumber };
+    watch(
+        () => items.value.map((item) => item.roomId),
+        (ids) => {
+            if (preferred.value && !ids.includes(preferred.value.roomId))
+                clearPreference();
+        },
+    );
+
+    return { selectedRoomNumber, preferred, clearPreference };
 }

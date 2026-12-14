@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\HotelMedia;
 use Database\Factories\RoomUnitFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -9,13 +10,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * A specific, numbered physical room belonging to a Room ("Room Type").
  * Its own photos and amenities — not the type's — are what the guest sees
  * once they pick this unit in the Section 2 "View Available Rooms" modal.
  *
+ * @property array<string, mixed>|null $image_crops
  * @property array<int, string>|null $images
  * @property string|null $video_path
  */
@@ -28,6 +29,7 @@ class RoomUnit extends Model
         'room_id',
         'number',
         'images',
+        'image_crops',
         'video_path',
         'amenities',
         'has_balcony',
@@ -48,13 +50,13 @@ class RoomUnit extends Model
 
     private static function deleteUnusedVideoAfterCommit(?string $path): void
     {
-        if ($path === null || dirname($path) !== 'room-unit-videos') {
+        if ($path === null || dirname(HotelMedia::relative($path)) !== 'room-unit-videos') {
             return;
         }
 
         DB::afterCommit(function () use ($path): void {
             if (! self::query()->where('video_path', $path)->exists()) {
-                Storage::disk('public')->delete($path);
+                HotelMedia::delete($path);
             }
         });
     }
@@ -66,6 +68,7 @@ class RoomUnit extends Model
     {
         return [
             'images' => 'array',
+            'image_crops' => 'array',
             'amenities' => 'array',
             'has_balcony' => 'boolean',
             'is_active' => 'boolean',

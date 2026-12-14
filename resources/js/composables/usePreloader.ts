@@ -20,7 +20,7 @@ const MAXIMUM_WAIT_MS = 4000;
  * scroll-key input is blocked while it is up; `releaseInput` restores it once
  * the overlay has finished fading out.
  */
-export function usePreloader() {
+export function usePreloader(preview = false) {
     const isLoading = ref(true);
 
     const blockPointerScroll = (event: Event): void => {
@@ -62,7 +62,7 @@ export function usePreloader() {
             window.addEventListener('load', () => resolve(), { once: true });
         });
         const minimumDisplay = new Promise<void>((resolve) =>
-            setTimeout(resolve, MINIMUM_DISPLAY_MS),
+            setTimeout(resolve, preview ? 4000 : MINIMUM_DISPLAY_MS),
         );
         const maximumWait = new Promise<void>((resolve) =>
             setTimeout(resolve, MAXIMUM_WAIT_MS),

@@ -21,6 +21,32 @@ class RoomImagesTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_room_frames_follow_files_after_upload_and_reorder(): void
+    {
+        Storage::fake('public');
+        $this->actingAs(User::factory()->create());
+        $room = Room::factory()->create(['images' => []]);
+        $page = Livewire::test(EditRoom::class, ['record' => $room->getRouteKey()])
+            ->fillForm(['images' => [
+                UploadedFile::fake()->image('one.jpg', 900, 600),
+                UploadedFile::fake()->image('two.jpg', 900, 600),
+            ], 'use_category_photos' => true]);
+        $key = array_key_first($page->get('data.images'));
+        $page->assertSee(__('Adjust room preview'))
+            ->set("data.image_crops.$key.desktop", ['x' => 80, 'y' => 33, 'zoom' => 1.5])
+            ->call('save')->assertHasNoFormErrors();
+        $room->refresh();
+        $this->assertTrue($room->use_category_photos);
+        $hash = hash('sha256', $room->images[0]);
+        $this->assertSame(80, $room->image_crops[$hash]['desktop']['x']);
+        Livewire::test(EditRoom::class, ['record' => $room->getRouteKey()])
+            ->fillForm(['images' => array_reverse($room->images)])
+            ->call('save')->assertHasNoFormErrors();
+        $this->getJson(route('api.v1.rooms.index'))->assertOk()
+            ->assertJsonPath('data.0.image_crops.0', null)
+            ->assertJsonPath('data.0.image_crops.1.desktop.x', 80);
+    }
+
     public function test_uploaded_room_images_are_stored_and_shown_back_in_the_form(): void
     {
         Storage::fake('public');

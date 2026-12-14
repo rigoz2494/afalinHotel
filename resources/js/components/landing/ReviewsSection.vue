@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CoastAction from './CoastAction.vue';
 import { ref } from 'vue';
 import { localized, useLocale } from '@/composables/useLocale';
 import type { HotelSettings } from '@/types/landing';
@@ -22,7 +23,7 @@ const reviewsUnlocked = ref(false);
 <template>
     <section
         id="reviews"
-        class="bg-coast-mist text-coast-ink relative flex scroll-mt-14 flex-col items-center px-4 py-10 sm:scroll-mt-16 sm:px-6 sm:py-14 lg:row-span-3 lg:grid lg:grid-rows-subgrid lg:items-stretch lg:bg-transparent lg:p-0"
+        class="text-coast-ink relative flex scroll-mt-14 flex-col items-center px-4 py-10 sm:scroll-mt-16 sm:px-6 sm:py-14 lg:row-span-3 lg:grid lg:grid-rows-subgrid lg:items-stretch lg:bg-transparent lg:p-0"
     >
         <div class="relative w-full max-w-2xl text-center lg:contents">
             <div class="lg:text-left">
@@ -48,27 +49,24 @@ const reviewsUnlocked = ref(false);
                 <button
                     v-if="!reviewsUnlocked"
                     type="button"
-                    class="bg-coast-deep/20 hover:bg-coast-deep/10 absolute inset-0 flex cursor-pointer items-center justify-center text-sm font-medium text-stone-900 backdrop-blur-[1px] transition"
+                    class="text-coast-ink absolute inset-0 flex cursor-pointer items-center justify-center bg-white/15 text-sm font-medium backdrop-blur-[1px] transition hover:bg-transparent"
                     @click="reviewsUnlocked = true"
                 >
                     <span
-                        class="border-coast-line rounded-full border bg-white px-4 py-2 shadow-sm"
+                        class="border-coast-line rounded-full border bg-white/95 px-5 py-3 font-semibold shadow-sm"
                         >{{ t('tapToUnlockReviews') }}</span
                     >
                 </button>
             </div>
-            <a
+            <CoastAction
+                secondary
                 :href="yandexOrgUrl"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="border-coast-blue text-coast-blue hover:text-coast-ink mt-5 inline-block border-b pb-1 text-sm font-semibold transition sm:mt-6 lg:mt-0 lg:justify-self-start"
+                class="mt-5 text-sm sm:mt-6 lg:mt-0 lg:justify-self-start"
             >
-                {{
-                    locale === 'ru'
-                        ? 'Читать отзывы в Яндекс Картах'
-                        : 'Read reviews on Yandex Maps'
-                }}
-            </a>
+                {{ t('readReviews') }}
+            </CoastAction>
         </div>
     </section>
 </template>

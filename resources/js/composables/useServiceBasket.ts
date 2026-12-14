@@ -1,8 +1,9 @@
+import type { AdditionalService } from '@/types/landing';
 import { computed, ref } from 'vue';
 
 export type ServiceBasketItem = {
     serviceId: number;
-    name: string;
+    name: AdditionalService['name'];
     basePrice: number;
     quantity: number;
 };
@@ -19,16 +20,21 @@ export function useServiceBasket() {
     const quantityFor = (serviceId: number): number =>
         items.value.find((item) => item.serviceId === serviceId)?.quantity ?? 0;
 
-    const add = (serviceId: number, name: string, basePrice: number): void => {
+    const add = (
+        serviceId: number,
+        name: AdditionalService['name'],
+        basePrice: number,
+    ): void => {
         const existing = items.value.find(
             (item) => item.serviceId === serviceId,
         );
 
         if (existing) {
-            existing.quantity += 1;
+            if (existing.quantity < 10) existing.quantity += 1;
             return;
         }
 
+        if (items.value.length >= 20) return;
         items.value.push({ serviceId, name, basePrice, quantity: 1 });
     };
 

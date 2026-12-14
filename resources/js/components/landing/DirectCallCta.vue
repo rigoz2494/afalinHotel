@@ -28,27 +28,23 @@ const hotelPhoneHref = computed(() =>
         </div>
         <a
             :href="hotelPhoneHref!"
-            class="border-coast-line bg-coast-mist hover:border-coast-blue relative mt-3 flex items-center gap-2.5 overflow-hidden rounded-xl border px-3.5 py-2.5 transition sm:mt-4 sm:gap-4 sm:px-5 sm:py-4"
+            class="coast-panel hover:border-coast-blue mt-3 flex flex-col items-center gap-1 rounded-2xl border px-3.5 py-3 text-center transition sm:mt-4 sm:px-5 sm:py-4"
         >
+            <span class="text-coast-ink block text-xs font-medium sm:text-sm">{{
+                t('directCallPrefix')
+            }}</span>
             <span
-                class="bg-coast-blue relative flex size-9 shrink-0 items-center justify-center rounded-full text-white sm:size-12"
+                class="text-coast-ink flex max-w-full items-center justify-center gap-2 text-lg font-bold sm:text-xl"
+                ><Phone
+                    aria-hidden="true"
+                    class="size-4 shrink-0 text-[var(--room-accent)] sm:size-5"
+                /><span class="wrap-anywhere">{{
+                    hotelPhoneNumber
+                }}</span></span
             >
-                <Phone class="size-4 sm:size-6" />
-            </span>
-            <span class="relative min-w-0 text-left">
-                <span
-                    class="text-coast-ink block text-[11px] font-medium sm:text-sm"
-                    >{{ t('directCallPrefix') }}</span
-                >
-                <span
-                    class="text-coast-ink block text-sm font-bold sm:text-xl"
-                    >{{ hotelPhoneNumber }}</span
-                >
-                <span
-                    class="text-coast-muted mt-0.5 hidden text-xs sm:block sm:text-sm"
-                    >{{ t('directCallSuffix') }}</span
-                >
-            </span>
+            <span class="text-coast-muted text-xs sm:text-sm">{{
+                t('directCallSuffix')
+            }}</span>
         </a>
     </div>
 </template>

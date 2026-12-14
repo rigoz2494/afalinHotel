@@ -4,13 +4,19 @@ import CustomCheckbox from '@/components/landing/CustomCheckbox.vue';
 import { useBookingBasket } from '@/composables/useBookingBasket';
 import { useBookingSubmission } from '@/composables/useBookingSubmission';
 import { useCurrency } from '@/composables/useCurrency';
-import { useLocale } from '@/composables/useLocale';
+import { localized, useLocale } from '@/composables/useLocale';
 
+defineProps<{ formId: string }>();
+const today = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Europe/Moscow',
+}).format(new Date());
 const { items, add, decrement, removeItem } = useBookingBasket();
 const { format } = useCurrency();
-const { t } = useLocale();
+const { t, locale } = useLocale();
 const {
     form,
+    stayNights,
+    dateError,
     wantsBalcony,
     specialRequests,
     phoneError,
@@ -18,8 +24,7 @@ const {
     submit,
 } = useBookingSubmission();
 
-const inputClass =
-    'w-full rounded-lg border border-coast-line bg-white px-3.5 py-2 text-sm text-coast-ink placeholder-coast-muted outline-none focus:border-coast-blue sm:px-4 sm:py-3 sm:text-base';
+const inputClass = 'coast-field w-full min-w-0 placeholder-coast-muted';
 </script>
 
 <template>
@@ -35,25 +40,28 @@ const inputClass =
                 <li
                     v-for="item in items"
                     :key="item.key"
-                    class="bg-coast-mist flex items-center justify-between gap-3 rounded-lg px-2.5 py-1.5 sm:px-3 sm:py-2"
+                    class="bg-coast-mist flex flex-wrap items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2"
                 >
-                    <div class="min-w-0">
-                        <p class="truncate text-xs font-medium sm:text-sm">
-                            {{ item.roomName
-                            }}<template v-if="item.period">
-                                ({{ item.period }})</template
-                            >
-                            - {{ format(item.basePrice) }}
+                    <div class="min-w-0 flex-[1_1_11rem]">
+                        <p class="text-sm font-medium break-words">
+                            {{ localized(item.roomName, locale) }}
                         </p>
-                        <p class="text-coast-muted text-[11px] sm:text-xs">
-                            {{ t('perNight') }}
+                        <p
+                            v-if="!stayNights"
+                            class="text-coast-muted mt-1 text-xs tabular-nums"
+                        >
+                            <span v-if="item.period">{{ item.period }} · </span>
+                            <span class="whitespace-nowrap"
+                                >{{ format(item.basePrice) }}
+                                {{ t('perNight') }}</span
+                            >
                         </p>
                     </div>
                     <div class="flex shrink-0 items-center gap-1.5">
                         <button
                             type="button"
                             :aria-label="t('decreaseQuantity')"
-                            class="bg-coast-line hover:bg-coast-mist flex size-6 items-center justify-center rounded-full transition"
+                            class="coast-icon size-8 sm:size-9"
                             @click="decrement(item.roomId, item.period)"
                         >
                             <Minus class="size-3" />
@@ -64,7 +72,7 @@ const inputClass =
                         <button
                             type="button"
                             :aria-label="t('increaseQuantity')"
-                            class="bg-coast-blue hover:bg-coast-ink flex size-6 items-center justify-center rounded-full text-white transition"
+                            class="coast-icon size-8 sm:size-9"
                             @click="
                                 add(
                                     item.roomId,
@@ -79,7 +87,7 @@ const inputClass =
                         <button
                             type="button"
                             :aria-label="t('removeRoom')"
-                            class="text-coast-muted ml-1 transition hover:text-red-700"
+                            class="text-coast-muted p-1.5 transition hover:text-red-700"
                             @click="removeItem(item.key)"
                         >
                             <Trash2 class="size-4" />
@@ -89,30 +97,48 @@ const inputClass =
             </ul>
             <p
                 v-else
-                class="border-coast-line text-coast-muted rounded-lg border border-dashed px-3 py-2.5 text-center text-xs sm:py-4 sm:text-sm"
+                class="border-coast-line text-coast-muted rounded-xl border border-dashed px-3 py-2.5 text-center text-xs sm:py-4 sm:text-sm"
             >
                 {{ t('noRoomsSelected') }}
             </p>
         </div>
 
-        <!--
-            No submit button in here: it lives in BookingSubmit.vue instead,
-            linked back to this exact form via `form="booking-form"` — the
-            mobile layout needs it to appear after the services picker (a
-            sibling elsewhere in the DOM), which an in-form button couldn't
-            reach, while `@submit.prevent` here still fires on Enter inside
-            any of these fields either way.
-        -->
         <form
-            id="booking-form"
+            :id="formId"
             class="space-y-2.5 sm:space-y-3"
             @submit.prevent="submit"
         >
+            <div class="grid gap-2 sm:grid-cols-2">
+                <label class="min-w-0 space-y-1 text-sm">
+                    <span>{{ t('checkInDate') }}</span>
+                    <input
+                        v-model="form.check_in"
+                        :min="today"
+                        type="date"
+                        :class="inputClass"
+                        @input="dateError = false"
+                    />
+                </label>
+                <label class="min-w-0 space-y-1 text-sm">
+                    <span>{{ t('checkOutDate') }}</span>
+                    <input
+                        v-model="form.check_out"
+                        type="date"
+                        :min="form.check_in || undefined"
+                        :class="inputClass"
+                        @input="dateError = false"
+                    />
+                </label>
+            </div>
+            <p v-if="dateError" role="alert" class="text-sm text-red-700">
+                {{ t('bookingDateError') }}
+            </p>
             <input
                 v-model="form.name"
                 required
                 maxlength="100"
                 :placeholder="t('namePlaceholder')"
+                :aria-label="t('namePlaceholder')"
                 :class="inputClass"
             />
             <input
@@ -121,6 +147,7 @@ const inputClass =
                 inputmode="tel"
                 required
                 :placeholder="t('phonePlaceholder')"
+                :aria-label="t('phonePlaceholder')"
                 :class="inputClass"
                 @input="onPhoneInput"
             />
@@ -131,6 +158,7 @@ const inputClass =
                 v-model="form.message"
                 rows="2"
                 :placeholder="t('messagePlaceholder')"
+                :aria-label="t('messagePlaceholder')"
                 :class="inputClass"
             ></textarea>
             <label

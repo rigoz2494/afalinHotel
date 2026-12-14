@@ -1,0 +1,237 @@
+.gs {
+    --accent: #116b65;
+    --edge: #849aa543;
+    --paper: #fff;
+    font-size: 14px;
+    min-width: 0;
+    container-type: inline-size;
+}
+.dark .gs {
+    --paper: #18212b;
+    --accent: #147c74;
+}
+.gs fieldset {
+    min-width: 0;
+}
+.gs fieldset:disabled {
+    opacity: 0.7;
+}
+.gs strong {
+    font-size: 17px;
+}
+.gs p {
+    margin: 10px 0;
+    opacity: 0.8;
+}
+.gs p:empty {
+    display: none;
+}
+.gs [role='alert'] {
+    color: #dc5252;
+}
+.gs-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 12px 0;
+}
+.gs-end {
+    margin-left: auto;
+}
+.gs button {
+    background: var(--paper);
+    border: 1px solid var(--edge);
+    padding: 8px 13px;
+    border-radius: 10px;
+    font-weight: 550;
+    cursor: pointer;
+}
+.gs button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+.gs button:hover,
+.gs button[data-over='true'] {
+    border-color: var(--accent);
+}
+.gs .gs-main,
+.gs button[aria-pressed='true'] {
+    background: var(--accent);
+    color: white;
+}
+.gs .gs-upload {
+    display: grid;
+    gap: 6px;
+    border: 1px dashed #5caaa4;
+    width: 100%;
+    padding: 24px;
+    margin: 20px auto;
+    background: #41b4ad0c;
+}
+.gs-upload span {
+    font-size: 13px;
+    opacity: 0.75;
+}
+.gs-grid {
+    columns: 3;
+    gap: 16px;
+    margin-top: 22px;
+}
+.gs-grid article {
+    display: inline-block;
+    width: 100%;
+    break-inside: avoid;
+    margin-bottom: 16px;
+    vertical-align: top;
+}
+.gs-grid article[draggable='true'] {
+    background: var(--paper);
+    padding: 8px;
+    border: 1px solid var(--edge);
+    border-radius: 16px;
+    cursor: grab;
+}
+.gs-grid .gs-row {
+    margin: 6px 0 0;
+    gap: 5px;
+}
+.gs-grid button {
+    padding: 5px 8px;
+    font-size: 13px;
+}
+.gs .gs-photo,
+.gs-preview {
+    display: block;
+    width: 100%;
+    border: 0;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 12px;
+}
+.gs-photo img,
+.gs-preview img {
+    width: 100%;
+    height: auto;
+    object-fit: cover;
+    display: block;
+}
+.gs-muted .gs-photo {
+    opacity: 0.45;
+}
+.gs-grid:not([data-mode='desktop']) {
+    columns: auto;
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    margin-inline: auto;
+    max-width: 760px;
+    scroll-snap-type: x mandatory;
+}
+.gs-grid[data-mode='phone'] {
+    max-width: 390px;
+}
+.gs-grid[data-mode='phone'] article {
+    flex: 0 0 78%;
+    scroll-snap-align: center;
+}
+.gs-grid[data-mode='tablet'] article {
+    flex: 0 0 55%;
+    scroll-snap-align: center;
+}
+.gs dialog {
+    color: inherit;
+    background: var(--paper);
+    margin: auto;
+    border-radius: 18px;
+    padding: 20px;
+    width: min(960px, 96vw);
+    max-height: 94dvh;
+    overscroll-behavior: contain;
+}
+.gs dialog::backdrop {
+    background: #071d30aa;
+}
+.gs .gs-viewer {
+    padding: 10px;
+    text-align: center;
+    cursor: zoom-out;
+    width: fit-content;
+}
+.gs-viewer img {
+    max-height: 80dvh;
+    max-width: 90vw;
+}
+.gs-split {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 26px;
+    margin: 18px 0;
+}
+.gs-preview {
+    margin: 0 auto 15px;
+}
+.gs-box {
+    position: relative;
+    overflow: hidden;
+    width: fit-content;
+    margin: auto;
+}
+.gs-box img {
+    display: block;
+    max-height: 46dvh;
+    max-width: 100%;
+    width: auto;
+    height: auto;
+}
+.gs-frame {
+    border: 2px solid white;
+    box-shadow: 0 0 0 100vmax #031622a8;
+    position: absolute;
+    touch-action: none;
+    cursor: move;
+}
+.gs label {
+    display: block;
+    margin: 10px 0;
+}
+.gs input {
+    display: block;
+    accent-color: var(--accent);
+    width: 100%;
+}
+.gs input[type='text'] {
+    border: 1px solid var(--edge);
+    padding: 8px;
+    border-radius: 8px;
+    margin-top: 4px;
+}
+@media (min-width: 96rem) {
+    .gs-grid {
+        columns: 4;
+    }
+}
+@container (max-width:780px) {
+    .gs-grid {
+        columns: 2;
+    }
+    .gs-end {
+        margin-left: 0;
+    }
+}
+@container (max-width:490px) {
+    .gs-grid {
+        columns: 1;
+    }
+}
+@media (max-width: 720px) {
+    .gs-split {
+        grid-template-columns: 1fr;
+    }
+    .gs dialog {
+        padding: 12px;
+    }
+    .gs .gs-preview {
+        width: 45%;
+    }
+}

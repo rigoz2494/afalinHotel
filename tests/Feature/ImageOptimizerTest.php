@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Services\ImageOptimizer;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -10,6 +11,8 @@ use Tests\TestCase;
 
 class ImageOptimizerTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_oversized_uploads_are_scaled_down_and_stored_as_webp(): void
     {
         Storage::fake('public');

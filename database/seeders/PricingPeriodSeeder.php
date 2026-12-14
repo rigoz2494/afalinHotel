@@ -25,6 +25,8 @@ class PricingPeriodSeeder extends Seeder
 
         foreach ($periods as $index => $period) {
             PricingPeriod::updateOrCreate(['name' => $period['name']], [
+                'starts_on' => mb_substr($period['name'], 0, 5),
+                'ends_on' => mb_substr($period['name'], -5),
                 'modifier_percentage' => $period['modifier_percentage'],
                 'sort_order' => $index + 1,
                 'is_active' => true,

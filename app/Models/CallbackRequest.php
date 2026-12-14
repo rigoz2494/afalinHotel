@@ -18,10 +18,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $wants_balcony
  * @property string|null $special_requests
  * @property string|null $special_requests_translated
+ * @property string|null $check_in
+ * @property string|null $check_out
  * @property string|null $room_number
  * @property array<int, array{room_id?: int, room_name: string, period?: string|null, currency?: string, base_price?: float, price?: float, quantity?: int}>|null $rooms
  * @property array<int, array{service_id: int, name: string, currency: string, base_price: float, price: float, quantity: int}> $services
- * @property float $total_price
+ * @property float|null $total_price
  * @property string|null $currency
  * @property float $exchange_rate
  * @property CallbackRequestStatus $status
@@ -33,7 +35,7 @@ class CallbackRequest extends Model
     /** @use HasFactory<CallbackRequestFactory> */
     use HasFactory;
 
-    protected $fillable = ['name', 'phone', 'message', 'message_translated', 'wants_balcony', 'special_requests', 'special_requests_translated', 'room_number', 'rooms', 'services', 'total_price', 'currency', 'exchange_rate', 'status', 'ip_address'];
+    protected $fillable = ['request_id', 'name', 'check_in', 'check_out', 'phone', 'message', 'message_translated', 'wants_balcony', 'special_requests', 'special_requests_translated', 'room_number', 'rooms', 'services', 'total_price', 'currency', 'exchange_rate', 'status', 'ip_address'];
 
     /**
      * @return array<string, string>

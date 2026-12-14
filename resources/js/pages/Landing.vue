@@ -4,10 +4,10 @@ import { computed, onMounted, ref } from 'vue';
 import SiteHeader from '@/components/landing/SiteHeader.vue';
 import { useScrollSpy } from '@/composables/useScrollSpy';
 import BookingModal from '@/components/landing/BookingModal.vue';
+import CoastBand from '@/components/landing/CoastBand.vue';
 import ContactSection from '@/components/landing/ContactSection.vue';
 import AboutSection from '@/components/landing/AboutSection.vue';
 import FaqSection from '@/components/landing/FaqSection.vue';
-import FloatingActions from '@/components/landing/FloatingActions.vue';
 import HeroSection from '@/components/landing/HeroSection.vue';
 import LocationSection from '@/components/landing/LocationSection.vue';
 import Preloader from '@/components/landing/Preloader.vue';
@@ -61,7 +61,6 @@ const hotel = ref<HotelSettings>({
     ...(useDemoHotel
         ? {
               tagline: mockHotel.tagline,
-              promo_banner: mockHotel.promo_banner,
               contacts: Object.keys(props.hotel.contacts).length
                   ? props.hotel.contacts
                   : mockHotel.contacts,
@@ -115,7 +114,7 @@ const forcedLocale = computed(() => {
 
     return undefined;
 });
-const { t, locale } = provideLocale(forcedLocale.value);
+const { t, locale } = provideLocale(forcedLocale.value, hotel.value.site_texts);
 const hasAbout = computed(
     () =>
         gallery.value.length > 0 ||
@@ -144,11 +143,15 @@ const navLinks = computed(() => [
     { id: 'reviews', label: t('navReviews') },
 ]);
 
+// Only count visible sections, so hiding FAQ or prices never breaks the alternating backgrounds.
+function bandPosition(id: string) {
+    return navLinks.value.findIndex((link) => link.id === id);
+}
+
 const { activeId, scrollTo } = useScrollSpy(
     navLinks.value.map((link) => link.id),
 );
 
-const showBackToTop = computed(() => activeId.value !== 'hero');
 const bookingModalOpen = ref(false);
 
 // SEO: the room this exact URL is about, if any. Its own name, description
@@ -209,6 +212,11 @@ onMounted(() => {
 <template>
     <div :data-hotel-season="hotel.seasonal_theme">
         <Head>
+            <meta
+                v-if="hotel.settings_preview"
+                name="robots"
+                content="noindex,nofollow"
+            />
             <title>{{ seoTitle }}</title>
             <meta name="description" :content="seoDescription" />
             <link v-if="canonicalUrl" rel="canonical" :href="canonicalUrl" />
@@ -247,44 +255,43 @@ onMounted(() => {
                 :has-rooms="rooms.length > 0"
                 @view-rooms="scrollTo('rooms')"
             />
-            <svg
-                v-if="rooms.length"
-                aria-hidden="true"
-                class="bg-coast-paper fill-coast-mist block h-6 w-full sm:h-9"
-                viewBox="0 0 1440 48"
-                preserveAspectRatio="none"
-                focusable="false"
-            >
-                <path
-                    d="M0 29C240 29 296 6 528 6S882 39 1114 39C1252 39 1332 24 1440 15V48H0Z"
+            <CoastBand v-if="rooms.length" :position="bandPosition('rooms')">
+                <RoomsSection
+                    :hotel="hotel"
+                    :rooms="rooms"
+                    :pricing="pricing"
+                    :focus-slug="focusRoomSlug"
+                    @book="bookingModalOpen = true"
                 />
-            </svg>
-            <RoomsSection
-                v-if="rooms.length"
-                :hotel="hotel"
-                :rooms="rooms"
-                :pricing="pricing"
-                :focus-slug="focusRoomSlug"
-            />
-            <PricingSection
-                v-if="hasPricing"
-                :hotel="hotel"
-                :pricing="pricing"
-                :additional-services="additionalServices"
-            />
-            <AboutSection v-if="hasAbout" :hotel="hotel" :images="gallery" />
-            <FaqSection v-if="faqs.length" :hotel="hotel" :faqs="faqs" />
-            <ContactSection :hotel="hotel" />
-            <div
-                class="landing-screen lg:bg-coast-mist lg:border-coast-line relative lg:flex lg:items-center lg:border-t"
-            >
-                <div
-                    class="lg:max-w-landing lg:mx-auto lg:grid lg:w-full lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-x-10 lg:gap-y-5 lg:px-12 lg:py-12 2xl:gap-x-16"
-                >
-                    <LocationSection :hotel="hotel" />
-                    <ReviewsSection :hotel="hotel" />
+            </CoastBand>
+            <CoastBand v-if="hasPricing" :position="bandPosition('pricing')">
+                <PricingSection
+                    :hotel="hotel"
+                    :pricing="pricing"
+                    :additional-services="additionalServices"
+                />
+            </CoastBand>
+            <CoastBand v-if="hasAbout" :position="bandPosition('about')">
+                <AboutSection :hotel="hotel" :images="gallery" />
+            </CoastBand>
+            <CoastBand v-if="faqs.length" :position="bandPosition('faq')">
+                <FaqSection :hotel="hotel" :faqs="faqs" />
+            </CoastBand>
+            <CoastBand :position="bandPosition('contact')">
+                <ContactSection :hotel="hotel" />
+            </CoastBand>
+            <CoastBand :position="bandPosition('location')">
+                <div class="landing-screen relative lg:flex lg:items-center">
+                    <div
+                        class="lg:max-w-landing lg:mx-auto lg:grid lg:w-full lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-x-10 lg:gap-y-5 lg:px-12 lg:py-12 2xl:gap-x-16"
+                    >
+                        <LocationSection :hotel="hotel" />
+                        <CoastBand :position="bandPosition('reviews')" paired>
+                            <ReviewsSection :hotel="hotel" />
+                        </CoastBand>
+                    </div>
                 </div>
-            </div>
+            </CoastBand>
         </main>
 
         <SideNavDots
@@ -293,11 +300,6 @@ onMounted(() => {
             @navigate="scrollTo"
         />
 
-        <FloatingActions
-            :visible="showBackToTop"
-            @top="scrollTo('hero')"
-            @open-booking="bookingModalOpen = true"
-        />
         <BookingModal v-model="bookingModalOpen" />
     </div>
 </template>

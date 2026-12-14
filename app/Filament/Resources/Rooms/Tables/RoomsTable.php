@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Rooms\Tables;
 use App\Models\Currency;
 use App\Models\HotelSetting;
 use App\Models\Room;
+use App\Services\HotelMedia;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -22,7 +23,7 @@ class RoomsTable
             ->columns([
                 ImageColumn::make('images')
                     ->label('')
-                    ->disk('public')
+                    ->getStateUsing(fn (Room $record): ?string => isset($record->images[0]) ? url(HotelMedia::url($record->images[0])) : null)
                     ->limit(1)
                     ->circular(),
                 TextColumn::make('name')

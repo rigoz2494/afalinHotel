@@ -23,7 +23,7 @@ const displayAnswer = (item: FaqItem): string =>
 <template>
     <section
         id="faq"
-        class="bg-coast-mist text-coast-ink relative flex scroll-mt-14 flex-col items-center px-4 py-10 sm:scroll-mt-16 sm:px-6 sm:py-14"
+        class="text-coast-ink relative flex scroll-mt-14 flex-col items-center px-4 py-10 sm:scroll-mt-16 sm:px-6 sm:py-14"
     >
         <div
             class="relative z-10 w-full max-w-3xl 2xl:grid 2xl:max-w-[104rem] 2xl:grid-cols-[minmax(20rem,1fr)_minmax(0,2fr)] 2xl:items-start 2xl:gap-12"
@@ -42,12 +42,12 @@ const displayAnswer = (item: FaqItem): string =>
             </div>
 
             <div
-                class="divide-coast-line border-coast-line mt-8 divide-y rounded-2xl border bg-white shadow-sm backdrop-blur sm:mt-10 2xl:mt-0"
+                class="divide-coast-line border-coast-line mt-8 divide-y overflow-hidden rounded-2xl border bg-white shadow-sm backdrop-blur sm:mt-10 2xl:mt-0"
             >
                 <div v-for="(item, index) in faqs" :key="item.question">
                     <button
                         type="button"
-                        class="hover:bg-coast-mist flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-medium transition sm:px-6 sm:py-5 sm:text-base"
+                        class="hover:bg-coast-mist aria-expanded:bg-coast-mist flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-base font-semibold transition sm:px-6 sm:py-5 sm:text-base"
                         :aria-expanded="openIndex === index"
                         @click="toggle(index)"
                     >
@@ -66,7 +66,7 @@ const displayAnswer = (item: FaqItem): string =>
                     >
                         <div class="overflow-hidden">
                             <p
-                                class="text-coast-muted px-5 pb-4 text-sm sm:px-6 sm:pb-5 sm:text-base"
+                                class="text-coast-muted px-5 py-4 text-sm leading-relaxed sm:px-6 sm:py-5 sm:text-base"
                             >
                                 {{ displayAnswer(item) }}
                             </p>

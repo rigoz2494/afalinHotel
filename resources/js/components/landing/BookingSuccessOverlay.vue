@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CoastAction from './CoastAction.vue';
 import { CheckCircle2 } from '@lucide/vue';
 import ClientOnly from '@/components/ClientOnly.vue';
 import { useLocale } from '@/composables/useLocale';
@@ -23,47 +24,44 @@ const close = (): void => {
             >
                 <div
                     v-if="open"
-                    class="bg-coast-deep fixed inset-0 z-[90] flex items-center justify-center overflow-hidden px-4 text-center"
+                    class="coast-veil fixed inset-0 z-[90] flex items-center justify-center overflow-hidden px-4 text-center"
                     role="status"
                     :aria-label="t('bookingReceivedTitle')"
                     @click.self="close"
                 >
                     <div
-                        class="from-coast-deep via-coast-deep to-coast-blue/50 absolute inset-0 bg-gradient-to-br"
-                        aria-hidden="true"
-                    ></div>
-
-                    <div class="relative flex flex-col items-center">
+                        class="coast-panel relative flex max-h-[90svh] flex-col items-center overflow-y-auto rounded-3xl p-7 sm:p-12"
+                    >
                         <img
                             src="/images/afalina-logo.webp"
                             alt=""
-                            class="success-logo bg-coast-paper mb-6 h-14 w-auto rounded-lg p-1.5 sm:h-20"
+                            class="hotel-logo success-logo mb-6 h-11 w-auto sm:h-17"
                         />
                         <span
                             class="success-check bg-coast-tide/15 ring-coast-tide/40 mb-5 flex size-16 items-center justify-center rounded-full ring-1 sm:size-20"
                         >
                             <CheckCircle2
                                 :stroke-width="1.5"
-                                class="text-coast-tide size-9 sm:size-11"
+                                class="text-coast-blue size-9 sm:size-11"
                             />
                         </span>
                         <h2
-                            class="success-text text-2xl font-semibold text-white sm:text-3xl"
+                            class="success-text font-coastal-heading text-2xl font-semibold sm:text-3xl"
                         >
                             {{ t('bookingReceivedTitle') }}
                         </h2>
                         <p
-                            class="success-text mt-3 max-w-sm text-sm text-stone-300 sm:text-base"
+                            class="success-text text-coast-muted mt-3 max-w-sm text-sm sm:text-base"
                         >
                             {{ t('bookingReceivedMessage') }}
                         </p>
-                        <button
+                        <CoastAction
                             type="button"
-                            class="success-text mt-8 rounded-full border border-white/20 px-6 py-2 text-xs text-white/70 transition hover:bg-white/10 hover:text-white sm:text-sm"
+                            class="success-text mt-8"
                             @click="close"
                         >
                             {{ t('close') }}
-                        </button>
+                        </CoastAction>
                     </div>
                 </div>
             </Transition>
